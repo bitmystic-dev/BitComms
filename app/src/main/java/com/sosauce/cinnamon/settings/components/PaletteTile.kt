@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import com.materialkolor.DynamicMaterialExpressiveTheme
@@ -30,6 +31,7 @@ import com.sosauce.nekobites.components.settings.SelectableTile
 fun PaletteTile(
     paletteStyle: String,
     selected: Boolean,
+    seedColor: Color,
     onClick: () -> Unit
 ) {
     val isSystemDark = isSystemInDarkTheme()
@@ -40,7 +42,7 @@ fun PaletteTile(
         else -> false
     }
     val state = rememberDynamicMaterialThemeState(
-        seedColor = MaterialTheme.colorScheme.primary,
+        seedColor = seedColor,
         isDark = isDark,
         isAmoled = theme == CuteTheme.AMOLED,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
@@ -55,6 +57,7 @@ fun PaletteTile(
         CutePaletteStyle.NEUTRAL -> stringResource(R.string.palette_neutral)
         CutePaletteStyle.MONOCHROME -> stringResource(R.string.palette_monochrome)
         CutePaletteStyle.FRUIT_SALAD -> stringResource(R.string.palette_fruit_salad)
+        CutePaletteStyle.CUSTOM -> stringResource(R.string.palette_custom)
         else -> paletteStyle
     }
 

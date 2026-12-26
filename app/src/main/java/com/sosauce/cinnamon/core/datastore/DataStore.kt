@@ -34,6 +34,7 @@ data object PreferencesKeys {
     val THEME = stringPreferencesKey("theme")
     val USE_SYSTEM_FONT = booleanPreferencesKey("use_sys_font")
     val PALETTE_STYLE = stringPreferencesKey("PALETTE_STYLE")
+    val CUSTOM_PALETTE_COLOR = stringPreferencesKey("CUSTOM_PALETTE_COLOR")
 
     val PINNED_CONVOS = stringSetPreferencesKey("pinned_convos")
     val ARCHIVED_CONVOS = stringSetPreferencesKey("archived_convos")
@@ -95,6 +96,10 @@ fun rememberPaletteStyle() =
         key = PreferencesKeys.PALETTE_STYLE,
         defaultValue = CutePaletteStyle.TONAL_SPOT
     )
+
+@Composable
+fun rememberCustomPaletteColor() =
+    rememberPreference(PreferencesKeys.CUSTOM_PALETTE_COLOR, "#ff6750a4")
 
 @Composable
 fun rememberPinnedConversations() =

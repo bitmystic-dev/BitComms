@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,7 +54,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -93,7 +91,7 @@ import com.sosauce.cinnamon.features.messaging.data.local.conversationSettings.C
 import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.SandwichPosition
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.TextBubbleContent
-import com.sosauce.nekobites.components.ColorPickerDialog
+import com.sosauce.cinnamon.settings.components.ColorPickerDialog
 import com.sosauce.nekobites.components.settings.SettingsGroup
 import com.sosauce.nekobites.components.settings.SettingsItem
 import com.sosauce.nekobites.components.settings.SettingsRow
@@ -161,38 +159,15 @@ fun ConversationTheming(
 
     if (showColorPicker) {
         ColorPickerDialog(
+            initialColor = state.settings.color ?: MaterialTheme.colorScheme.primary,
             onDismissRequest = { showColorPicker = false },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.colorize),
-                    contentDescription = null
+            onSave = { newColor ->
+                onHandleConversationSettingsActions(
+                    ConversationSettingActions.UpsertConversationSettings(
+                        state.settings.copy(color = newColor)
+                    )
                 )
-            },
-            title = { Text(stringResource(R.string.color_picker)) },
-            dismissButton = {
-                TextButton(
-                    onClick = { showColorPicker = false },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            confirmButton = { newColor ->
-                TextButton(
-                    onClick = {
-                        onHandleConversationSettingsActions(
-                            ConversationSettingActions.UpsertConversationSettings(
-                                state.settings.copy(
-                                    color = newColor
-                                )
-                            )
-                        )
-                        showColorPicker = false
-                    },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.save))
-                }
+                showColorPicker = false
             }
         )
     }

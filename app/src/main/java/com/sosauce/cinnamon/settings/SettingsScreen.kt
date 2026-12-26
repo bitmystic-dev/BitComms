@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,15 +27,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -148,6 +155,7 @@ private fun SettingsHome(
     backStack: NavBackStack<NavKey>,
     contentPadding: PaddingValues
 ) {
+    var showAboutDialog by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val palettes = listOf(
         colors.primary,
@@ -199,6 +207,31 @@ private fun SettingsHome(
         )
     )
 
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            title = { Text(stringResource(R.string.about_bitcomms)) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        painter = painterResource(R.drawable.profile_picture),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(88.dp)
+                            .clip(CircleShape)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.made_with_by_bitmystic))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -219,14 +252,24 @@ private fun SettingsHome(
                 Image(
                     painter = painterResource(R.drawable.bitcomms_icon),
                     contentDescription = null,
-                    modifier = Modifier.size(64.dp)
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(16.dp))
                 )
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLargeEmphasized
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLargeEmphasized
+                        )
+                        IconButton(onClick = { showAboutDialog = true }) {
+                            Icon(
+                                painter = painterResource(R.drawable.info),
+                                contentDescription = stringResource(R.string.about_bitcomms)
+                            )
+                        }
+                    }
                     Text(
                         text = "${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.bodyMediumEmphasized.copy(

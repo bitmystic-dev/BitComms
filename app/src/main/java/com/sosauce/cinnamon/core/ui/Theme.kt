@@ -20,8 +20,10 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicMaterialThemeState
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
+import com.sosauce.cinnamon.core.datastore.rememberCustomPaletteColor
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
 import com.sosauce.cinnamon.core.datastore.rememberUseSystemFont
+import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.toPaletteStyle
 
@@ -38,6 +40,7 @@ fun CinnamonTheme(
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useSystemFont by rememberUseSystemFont()
     val paletteStyle by rememberPaletteStyle()
+    val customPaletteColor by rememberCustomPaletteColor()
 
     val isDark = when (theme) {
         CuteTheme.SYSTEM -> isSystemInDarkTheme
@@ -47,9 +50,12 @@ fun CinnamonTheme(
     val seedColor = rememberSeedColor(
         isDark = isDark
     )
+    val parsedCustomSeed = customPaletteColor.toHexColor()
 
     val state = rememberDynamicMaterialThemeState(
-        seedColor = seedColorOverride ?: seedColor,
+        seedColor = seedColorOverride ?: if (paletteStyle == CutePaletteStyle.CUSTOM) {
+            parsedCustomSeed ?: seedColor
+        } else seedColor,
         isDark = isDark,
         isAmoled = theme == CuteTheme.AMOLED,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
@@ -65,7 +71,6 @@ fun CinnamonTheme(
         )
     }
 
-
     DynamicMaterialExpressiveTheme(
         state = state,
         motionScheme = MotionScheme.expressive(),
@@ -73,6 +78,12 @@ fun CinnamonTheme(
         content = content
     )
 
+}
+
+private fun String.toHexColor(): Color? {
+    val hex = removePrefix("#")
+    if (hex.length !in listOf(6, 8) || hex.any { it.digitToIntOrNull(16) == null }) return null
+    return Color(android.graphics.Color.parseColor("#$hex"))
 }
 
 val googleSansFlexFontFamily = FontFamily(

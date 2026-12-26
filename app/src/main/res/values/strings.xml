@@ -129,6 +129,13 @@
     <string name="discard_changes">Discard changes ?</string>
     <string name="discard_changes_u_sure">You have unsaved changes. Are you sure you want to leave without saving ?</string>
     <string name="color_picker">Color picker</string>
+    <string name="hex_color">Hex color</string>
+    <string name="invalid_hex_color">Enter a valid #RRGGBB or #AARRGGBB color</string>
+    <string name="paste">Paste</string>
+    <string name="randomize">Randomize</string>
+    <string name="palette_custom">Custom</string>
+    <string name="about_bitcomms">About BitComms</string>
+    <string name="made_with_by_bitmystic">Made with 🧡 by BitMystic (Sai Pranav)</string>
     <string name="saved">Saved!</string>
     <string name="calls">Calls</string>
     <string name="incoming_messages">Incoming messages</string>

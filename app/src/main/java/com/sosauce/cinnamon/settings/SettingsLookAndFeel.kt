@@ -9,14 +9,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
+import com.sosauce.cinnamon.core.datastore.rememberCustomPaletteColor
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
 import com.sosauce.cinnamon.core.datastore.rememberSwipeToRespond
@@ -25,6 +29,7 @@ import com.sosauce.cinnamon.core.ui.anyDarkColorScheme
 import com.sosauce.cinnamon.core.ui.anyLightColorScheme
 import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
+import com.sosauce.cinnamon.settings.components.ColorPickerDialog
 import com.sosauce.cinnamon.settings.components.PaletteTile
 import com.sosauce.nekobites.components.settings.SelectableTile
 import com.sosauce.nekobites.components.settings.SettingsGroup
@@ -39,6 +44,8 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     var theme by rememberAppTheme()
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
+    var customPaletteColor by rememberCustomPaletteColor()
+    var showCustomColorPicker by remember { mutableStateOf(false) }
     var incomingFullscreen by rememberIncomingCallFullscreen()
     var swipeToRespond by rememberSwipeToRespond()
     val isSystemDark = isSystemInDarkTheme()
@@ -83,8 +90,21 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
         CutePaletteStyle.FIDELITY,
         CutePaletteStyle.NEUTRAL,
         CutePaletteStyle.MONOCHROME,
-        CutePaletteStyle.FRUIT_SALAD
+        CutePaletteStyle.FRUIT_SALAD,
+        CutePaletteStyle.CUSTOM
     )
+
+    if (showCustomColorPicker) {
+        ColorPickerDialog(
+            initialColor = customPaletteColor.toColorOrDefault(MaterialTheme.colorScheme.primary),
+            onDismissRequest = { showCustomColorPicker = false },
+            onSave = { color ->
+                customPaletteColor = color.toHexString()
+                paletteStyle = CutePaletteStyle.CUSTOM
+                showCustomColorPicker = false
+            }
+        )
+    }
 
     SettingsGroup(title = stringResource(R.string.appearance)) {
         SettingsPicker(title = stringResource(R.string.theme)) {
@@ -108,9 +128,19 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
                 PaletteTile(
                     paletteStyle = palette,
                     selected = palette == paletteStyle,
-                    onClick = { paletteStyle = palette }
+                    seedColor = if (palette == CutePaletteStyle.CUSTOM) {
+                        customPaletteColor.toColorOrDefault(MaterialTheme.colorScheme.primary)
+                    } else MaterialTheme.colorScheme.primary,
+                    onClick = {
+                        if (palette == CutePaletteStyle.CUSTOM) {
+                            showCustomColorPicker = true
+                        } else {
+                            paletteStyle = palette
+                        }
+                    }
                 )
             }
+
         }
         SettingsPicker(title = stringResource(R.string.font)) {
             item {
@@ -153,6 +183,15 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
         )
     }
 }
+
+private fun String.toColorOrDefault(default: Color): Color {
+    val hex = removePrefix("#")
+    if (hex.length !in listOf(6, 8) || hex.any { it.digitToIntOrNull(16) == null }) return default
+    return Color(android.graphics.Color.parseColor("#$hex"))
+}
+
+private fun Color.toHexString(): String =
+    "#${toArgb().toUInt().toString(16).padStart(8, '0')}"
 
 @Composable
 private fun FontTile(

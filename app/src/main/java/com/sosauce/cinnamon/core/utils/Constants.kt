@@ -112,4 +112,5 @@ object CutePaletteStyle {
     const val VIBRANT = "Vibrant"
     const val MONOCHROME = "Monochrome"
     const val FRUIT_SALAD = "Fruit salad"
+    const val CUSTOM = "Custom"
 }

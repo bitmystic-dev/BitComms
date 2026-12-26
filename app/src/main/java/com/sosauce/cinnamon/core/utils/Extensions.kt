@@ -631,6 +631,7 @@ fun String.toPaletteStyle(): PaletteStyle {
         CutePaletteStyle.VIBRANT -> PaletteStyle.Vibrant
         CutePaletteStyle.MONOCHROME -> PaletteStyle.Monochrome
         CutePaletteStyle.FRUIT_SALAD -> PaletteStyle.FruitSalad
+        CutePaletteStyle.CUSTOM -> PaletteStyle.Fidelity
         else -> throw IllegalArgumentException("Not a valid palette!")
     }
 }
