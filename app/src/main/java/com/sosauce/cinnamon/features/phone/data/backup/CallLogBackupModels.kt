@@ -7,7 +7,7 @@ const val CALL_LOG_BACKUP_VERSION = 1
 @Serializable
 data class CallLogBackupFile(
     val version: Int = CALL_LOG_BACKUP_VERSION,
-    val app: String = "Cinnamon",
+    val app: String = "BitComms",
     val createdAtMillis: Long,
     val calls: List<BackupCallLog>
 )

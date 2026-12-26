@@ -1,7 +1,7 @@
 package com.sosauce.cinnamon.core.utils
 
 const val ICON_TEXT_SPACING = 10
-const val APP_PACKAGE = "com.sosauce.cinnamon"
+const val APP_PACKAGE = "dev.bitmystic.bitcomms"
 const val ACCEPT_INCOMING_CALL = "accept_incoming_call"
 const val DECLINE_INCOMING_CALL = "decline_incoming_call"
 const val HANGUP_ONGOING_CALL = "hangup_ongoing_call"
@@ -28,7 +28,6 @@ const val EMOJI_REGEX = "(?:[\uD83C\uDF00-\uD83D\uDDFF]|[\uD83E\uDD00-\uD83E\uDD
         "[\u203C\u2049]\uFE0F?|[\u25AA\u25AB\u25B6\u25C0\u25FB-\u25FE]\uFE0F?|" +
         "[\u00A9\u00AE]\uFE0F?|[\u2122\u2139]\uFE0F?|\uD83C\uDC04\uFE0F?|\uD83C\uDCCF\uFE0F?|" +
         "[\u231A\u231B\u2328\u23CF\u23E9-\u23F3\u23F8-\u23FA]\uFE0F?)+"
-const val GITHUB_RELEASES = "https://github.com/sosauce/Cinnamon/releases"
 const val SUPPORT_PAGE = "https://sosauce.github.io/support/"
 const val HOW_TO_ENABLE_RESTRCITED_PERMS =
     "https://support.google.com/android/answer/12623953?hl=en"

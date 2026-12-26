@@ -1,10 +1,10 @@
 <resources>
     <string name="empty" />
-    <string name="cinnamon_by_sosauce">Cinnamon par sosauce</string>
+    <string name="cinnamon_by_sosauce">BitComms par sosauce</string>
     <string name="version">Version</string>
     <string name="check_updates">Vérifier les mises à jour</string>
     <string name="support">Assistance</string>
-    <string name="welcome">Bienvenue sur Cinnamon !</string>
+    <string name="welcome">Bienvenue sur BitComms !</string>
     <string name="reply">Répondre</string>
     <string name="okay">D\'accord</string>
     <string name="me">Moi</string>
@@ -31,10 +31,10 @@
     <string name="delete_convo_u_sure">Voulez-vous vraiment supprimer cette conversation ? Cette action est irréversible !</string>
     <string name="delete_call_log">Supprimer le journal d\'appels ?</string>
     <string name="delete_call_log_u_sure">Voulez-vous vraiment supprimer ce journal d\'appels ? Cette action est irréversible !</string>
-    <string name="not_default_sms">Cinnamon n\'est pas votre application SMS par défaut.</string>
-    <string name="not_default_dialer">Cinnamon n\'est pas votre application de téléphonie par défaut.</string>
-    <string name="is_default_sms">Cinnamon est votre application SMS par défaut !</string>
-    <string name="is_default_dialer">Cinnamon est votre application de téléphonie par défaut !</string>
+    <string name="not_default_sms">BitComms n\'est pas votre application SMS par défaut.</string>
+    <string name="not_default_dialer">BitComms n\'est pas votre application de téléphonie par défaut.</string>
+    <string name="is_default_sms">BitComms est votre application SMS par défaut !</string>
+    <string name="is_default_dialer">BitComms est votre application de téléphonie par défaut !</string>
     <string name="set_as_sms_app">Définir comme application SMS par défaut</string>
     <string name="set_as_dialer_app">Définir comme application de téléphonie par défaut</string>
     <string name="capture">Capturer</string>
@@ -239,7 +239,7 @@
     <string name="import_parsing">Lecture du fichier de sauvegarde…</string>
     <string name="import_empty_file">Aucun élément importable trouvé dans ce fichier.</string>
     <string name="import_parse_error">Impossible de lire ce fichier de sauvegarde.</string>
-    <string name="import_needs_default_sms">Définissez Cinnamon comme application SMS par défaut pour importer les messages.</string>
+    <string name="import_needs_default_sms">Définissez BitComms comme application SMS par défaut pour importer les messages.</string>
     <string name="import_preview_sms">%1$d conversations • %2$d messages</string>
     <string name="import_preview_contacts">%1$d contacts</string>
     <string name="import_messages_count">%1$d messages</string>
@@ -361,9 +361,9 @@
 
     <!-- App lock -->
     <string name="privacy_security">Confidentialité &amp; sécurité</string>
-    <string name="privacy_security_desc">Protégez Cinnamon avec un code PIN</string>
+    <string name="privacy_security_desc">Protégez BitComms avec un code PIN</string>
     <string name="app_lock">Verrouillage de l\'application</string>
-    <string name="app_lock_switch">Verrouiller Cinnamon</string>
+    <string name="app_lock_switch">Verrouiller BitComms</string>
     <string name="app_lock_switch_desc">Demandez un PIN pour ouvrir l\'application et masquez les aperçus des messages dans les notifications. Les appels ne sont jamais verrouillés.</string>
     <string name="change_pin">Modifier le PIN</string>
     <string name="lock_after">Verrouiller après</string>
@@ -378,7 +378,7 @@
     <string name="timeout_short_5_minutes">5 min</string>
     <string name="timeout_short_15_minutes">15 min</string>
     <string name="use_biometrics">Utiliser la biométrie</string>
-    <string name="cinnamon_locked">Cinnamon est verrouillé</string>
+    <string name="cinnamon_locked">BitComms est verrouillé</string>
     <string name="enter_pin">Saisissez votre PIN</string>
     <string name="verify_its_you">Vérifiez votre identité</string>
     <string name="verify_its_you_desc">Confirmez pour modifier les paramètres de verrouillage</string>
@@ -391,9 +391,9 @@
     <string name="try_again_in">Trop de tentatives. Réessayez dans %1$s</string>
     <string name="forgot_pin">PIN oublié ?</string>
     <string name="forgot_pin_title">Vous avez oublié votre PIN ?</string>
-    <string name="forgot_pin_desc">Pour votre confidentialité, il n\'existe aucun moyen de le récupérer. Pour réutiliser Cinnamon, effacez ses données depuis les paramètres de votre téléphone (Infos sur l\'application › Stockage › Effacer le stockage). Vos messages, contacts et appels sont conservés par Android et restent en sécurité, mais les paramètres propres à Cinnamon seront réinitialisés.</string>
+    <string name="forgot_pin_desc">Pour votre confidentialité, il n\'existe aucun moyen de le récupérer. Pour réutiliser BitComms, effacez ses données depuis les paramètres de votre téléphone (Infos sur l\'application › Stockage › Effacer le stockage). Vos messages, contacts et appels sont conservés par Android et restent en sécurité, mais les paramètres propres à BitComms seront réinitialisés.</string>
     <string name="open_app_info">Ouvrir les infos de l\'application</string>
-    <string name="unlock_cinnamon">Déverrouiller Cinnamon</string>
+    <string name="unlock_cinnamon">Déverrouiller BitComms</string>
     <string name="use_pin">Utiliser le PIN</string>
     <string name="delete_digit">Supprimer le chiffre</string>
     <string name="confirm">Confirmer</string>
@@ -422,11 +422,11 @@
     <string name="draft_prefix">Brouillon :</string>
     <string name="and_x_more">et %1$d de plus</string>
     <string name="unnamed_contact_index">Contact %1$d</string>
-    <string name="crash_title">Cinnamon a planté lors de la dernière utilisation !</string>
+    <string name="crash_title">BitComms a planté lors de la dernière utilisation !</string>
     <string name="crash_subtitle">Vous pouvez envoyer le rapport d\'erreur si vous le souhaitez</string>
     <string name="choose_email_client">Choisir une application d\'e-mail</string>
     <string name="scheduled_msg_not_exists">Le message programmé n\'existe pas</string>
-    <string name="not_default_sms_app">Cinnamon n\'est pas l\'application SMS par défaut</string>
+    <string name="not_default_sms_app">BitComms n\'est pas l\'application SMS par défaut</string>
     <string name="unknown_error">Erreur inconnue</string>
     <string name="about_contact">À propos de %1$s</string>
     <plurals name="delete_x_conversations_confirm">

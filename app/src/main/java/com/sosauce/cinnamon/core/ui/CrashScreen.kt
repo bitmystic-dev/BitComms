@@ -89,7 +89,7 @@ fun CrashScreen(
                                 .appendQueryParameter("to", "sosauce_dev@protonmail.com")
                                 .appendQueryParameter(
                                     "subject",
-                                    "[Crash] Cinnamon v${context.appVersion}"
+                                    "[Crash] BitComms v${context.appVersion}"
                                 )
                                 .appendQueryParameter("body", text)
                                 .build()
@@ -202,7 +202,7 @@ private fun openIssue(
     subject: String,
     log: String
 ) {
-    val url = "https://github.com/sosauce/Cinnamon/issues/new".toUri()
+    val url = "https://github.com/bitmystic-dev/BitComms/issues/new".toUri()
         .buildUpon()
         .appendQueryParameter("title", subject)
         .appendQueryParameter("body", """

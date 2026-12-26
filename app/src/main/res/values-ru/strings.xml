@@ -1,10 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="empty" />
-    <string name="cinnamon_by_sosauce">Cinnamon от sosauce</string>
+    <string name="cinnamon_by_sosauce">BitComms от sosauce</string>
     <string name="version">Версия</string>
     <string name="check_updates">Проверить обновления</string>
     <string name="support">Поддержка</string>
-    <string name="welcome">Добро пожаловать в Cinnamon</string>
+    <string name="welcome">Добро пожаловать в BitComms</string>
     <string name="reply">Ответить</string>
     <string name="okay">ОК</string>
     <string name="me">Я</string>
@@ -31,10 +31,10 @@
     <string name="delete_convo_u_sure">Вы действительно хотите удалить этот чат? Отменить это действие нельзя.</string>
     <string name="delete_call_log">Удалить запись о вызове?</string>
     <string name="delete_call_log_u_sure">Вы действительно хотите удалить эту запись из журнала? Отменить это действие нельзя.</string>
-    <string name="not_default_sms">Cinnamon не выбран основным приложением для SMS.</string>
-    <string name="not_default_dialer">Cinnamon не выбран основным приложением для звонков.</string>
-    <string name="is_default_sms">Cinnamon выбран основным приложением для SMS</string>
-    <string name="is_default_dialer">Cinnamon выбран основным приложением для звонков</string>
+    <string name="not_default_sms">BitComms не выбран основным приложением для SMS.</string>
+    <string name="not_default_dialer">BitComms не выбран основным приложением для звонков.</string>
+    <string name="is_default_sms">BitComms выбран основным приложением для SMS</string>
+    <string name="is_default_dialer">BitComms выбран основным приложением для звонков</string>
     <string name="set_as_sms_app">Сделать основным для SMS</string>
     <string name="set_as_dialer_app">Сделать основным для звонков</string>
     <string name="capture">Снять фото</string>
@@ -252,7 +252,7 @@
     <string name="import_parsing">Чтение файла резервной копии…</string>
     <string name="import_empty_file">В этом файле нет данных для импорта.</string>
     <string name="import_parse_error">Не удалось прочитать файл резервной копии.</string>
-    <string name="import_needs_default_sms">Для импорта сообщений сделайте Cinnamon основным приложением для SMS.</string>
+    <string name="import_needs_default_sms">Для импорта сообщений сделайте BitComms основным приложением для SMS.</string>
     <string name="import_preview_sms">Чатов: %1$d • Сообщений: %2$d</string>
     <string name="import_preview_contacts">Контактов: %1$d</string>
     <string name="import_messages_count">Сообщений: %1$d</string>
@@ -394,7 +394,7 @@
     <string name="privacy_security">Конфиденциальность и защита</string>
     <string name="privacy_security_desc">Блокировка входа по PIN-коду или биометрии</string>
     <string name="app_lock">Блокировка приложения</string>
-    <string name="app_lock_switch">Блокировать Cinnamon</string>
+    <string name="app_lock_switch">Блокировать BitComms</string>
     <string name="app_lock_switch_desc">Запрашивать PIN-код при входе и скрывать текст сообщений в уведомлениях. Звонки не блокируются.</string>
     <string name="change_pin">Изменить PIN-код</string>
     <string name="lock_after">Автоблокировка</string>
@@ -422,9 +422,9 @@
     <string name="try_again_in">Слишком много попыток. Повторите через %1$s</string>
     <string name="forgot_pin">Забыли PIN-код?</string>
     <string name="forgot_pin_title">Забыли PIN-код?</string>
-    <string name="forgot_pin_desc">В целях конфиденциальности восстановить PIN-код нельзя. Чтобы снова пользоваться Cinnamon, очистите данные приложения в настройках системы («О приложении» › «Хранилище» › «Очистить хранилище»). Ваши сообщения, контакты и журнал вызовов хранятся в системе Android и не пострадают, но настройки самого Cinnamon сбросятся.</string>
+    <string name="forgot_pin_desc">В целях конфиденциальности восстановить PIN-код нельзя. Чтобы снова пользоваться BitComms, очистите данные приложения в настройках системы («О приложении» › «Хранилище» › «Очистить хранилище»). Ваши сообщения, контакты и журнал вызовов хранятся в системе Android и не пострадают, но настройки самого BitComms сбросятся.</string>
     <string name="open_app_info">О приложении</string>
-    <string name="unlock_cinnamon">Разблокировать Cinnamon</string>
+    <string name="unlock_cinnamon">Разблокировать BitComms</string>
     <string name="use_pin">Ввести PIN-код</string>
     <string name="delete_digit">Удалить цифру</string>
     <string name="confirm">Подтвердить</string>
@@ -452,7 +452,7 @@
     <string name="crash_subtitle">Вы можете отправить отчёт разработчику</string>
     <string name="choose_email_client">Выберите почтовое приложение</string>
     <string name="scheduled_msg_not_exists">Отложенное сообщение не найдено</string>
-    <string name="not_default_sms_app">Cinnamon не выбран для SMS по умолчанию</string>
+    <string name="not_default_sms_app">BitComms не выбран для SMS по умолчанию</string>
     <string name="unknown_error">Неизвестная ошибка</string>
     <plurals name="delete_x_conversations_confirm">
         <item quantity="one">Удалить %1$d чат? Это действие нельзя отменить.</item>

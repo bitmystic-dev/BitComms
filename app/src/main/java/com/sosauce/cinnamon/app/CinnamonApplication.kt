@@ -34,7 +34,7 @@ class CinnamonApplication : Application(), KoinStartup, SingletonImageLoader.Fac
 
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             Log.e(
-                "CinnamonCrash",
+                "BitCommsCrash",
                 "FATAL CRASH on thread ${thread.name}: ${throwable.message}",
                 throwable
             )

@@ -1,11 +1,11 @@
 <resources>
-    <string name="app_name" translatable="false">Cinnamon</string>
+    <string name="app_name" translatable="false">BitComms</string>
     <string name="empty" />
-    <string name="cinnamon_by_sosauce">Cinnamon autorstwa sosauce</string>
+    <string name="cinnamon_by_sosauce">BitComms autorstwa sosauce</string>
     <string name="version">Wersja</string>
     <string name="check_updates">Sprawdź aktualizacje</string>
     <string name="support">Wsparcie</string>
-    <string name="welcome">Witaj w Cinnamon!</string>
+    <string name="welcome">Witaj w BitComms!</string>
     <string name="reply">Odpowiedz</string>
     <string name="okay">Okej</string>
     <string name="me">Ja</string>
@@ -32,10 +32,10 @@
     <string name="delete_convo_u_sure">Czy na pewno chcesz usunąć tę rozmowę? Tej czynności nie można cofnąć!</string>
     <string name="delete_call_log">Usunąć wpis z rejestru połączeń?</string>
     <string name="delete_call_log_u_sure">Czy na pewno chcesz usunąć ten wpis z rejestru połączeń? Tej czynności nie można cofnąć!</string>
-    <string name="not_default_sms">Cinnamon nie jest Twoją domyślną aplikacją SMS.</string>
-    <string name="not_default_dialer">Cinnamon nie jest Twoją domyślną aplikacją telefonu.</string>
-    <string name="is_default_sms">Cinnamon jest Twoją domyślną aplikacją SMS!</string>
-    <string name="is_default_dialer">Cinnamon jest Twoją domyślną aplikacją telefonu!</string>
+    <string name="not_default_sms">BitComms nie jest Twoją domyślną aplikacją SMS.</string>
+    <string name="not_default_dialer">BitComms nie jest Twoją domyślną aplikacją telefonu.</string>
+    <string name="is_default_sms">BitComms jest Twoją domyślną aplikacją SMS!</string>
+    <string name="is_default_dialer">BitComms jest Twoją domyślną aplikacją telefonu!</string>
     <string name="set_as_sms_app">Ustaw jako domyślną aplikację SMS</string>
     <string name="set_as_dialer_app">Ustaw jako domyślną aplikację telefonu</string>
     <string name="capture">Zrób zdjęcie</string>
@@ -242,7 +242,7 @@
     <string name="import_parsing">Odczytywanie pliku kopii zapasowej…</string>
     <string name="import_empty_file">W tym pliku nie znaleziono elementów do zaimportowania.</string>
     <string name="import_parse_error">Nie udało się odczytać tego pliku kopii zapasowej.</string>
-    <string name="import_needs_default_sms">Ustaw Cinnamon jako domyślną aplikację SMS, aby importować wiadomości.</string>
+    <string name="import_needs_default_sms">Ustaw BitComms jako domyślną aplikację SMS, aby importować wiadomości.</string>
     <string name="import_preview_sms">Rozmowy: %1$d • wiadomości: %2$d</string>
     <string name="import_preview_contacts">Kontakty: %1$d</string>
     <string name="import_messages_count">Wiadomości: %1$d</string>
@@ -382,9 +382,9 @@
 
     <!-- App lock -->
     <string name="privacy_security">Prywatność &amp; bezpieczeństwo</string>
-    <string name="privacy_security_desc">Zablokuj Cinnamon kodem PIN</string>
+    <string name="privacy_security_desc">Zablokuj BitComms kodem PIN</string>
     <string name="app_lock">Blokada aplikacji</string>
-    <string name="app_lock_switch">Zablokuj Cinnamon</string>
+    <string name="app_lock_switch">Zablokuj BitComms</string>
     <string name="app_lock_switch_desc">Wymagaj kodu PIN do otwarcia aplikacji i ukrywaj podglądy wiadomości w powiadomieniach. Połączenia nigdy nie są blokowane.</string>
     <string name="change_pin">Zmień PIN</string>
     <string name="lock_after">Zablokuj po</string>
@@ -399,7 +399,7 @@
     <string name="timeout_short_5_minutes">5 min</string>
     <string name="timeout_short_15_minutes">15 min</string>
     <string name="use_biometrics">Użyj biometrii</string>
-    <string name="cinnamon_locked">Cinnamon jest zablokowany</string>
+    <string name="cinnamon_locked">BitComms jest zablokowany</string>
     <string name="enter_pin">Wpisz swój PIN</string>
     <string name="verify_its_you">Potwierdź swoją tożsamość</string>
     <string name="verify_its_you_desc">Potwierdź, aby zmienić ustawienia blokady aplikacji</string>
@@ -412,9 +412,9 @@
     <string name="try_again_in">Zbyt wiele prób. Spróbuj ponownie za %1$s</string>
     <string name="forgot_pin">Nie pamiętasz PIN-u?</string>
     <string name="forgot_pin_title">Nie pamiętasz PIN-u?</string>
-    <string name="forgot_pin_desc">Ze względu na Twoją prywatność nie ma sposobu na jego odzyskanie. Aby ponownie używać Cinnamon, wyczyść jego dane w ustawieniach telefonu (Informacje o aplikacji › Pamięć › Wyczyść pamięć). Twoje wiadomości, kontakty i połączenia są przechowywane przez Androida i pozostaną bezpieczne, ale ustawienia samego Cinnamon zostaną zresetowane.</string>
+    <string name="forgot_pin_desc">Ze względu na Twoją prywatność nie ma sposobu na jego odzyskanie. Aby ponownie używać BitComms, wyczyść jego dane w ustawieniach telefonu (Informacje o aplikacji › Pamięć › Wyczyść pamięć). Twoje wiadomości, kontakty i połączenia są przechowywane przez Androida i pozostaną bezpieczne, ale ustawienia samego BitComms zostaną zresetowane.</string>
     <string name="open_app_info">Otwórz informacje o aplikacji</string>
-    <string name="unlock_cinnamon">Odblokuj Cinnamon</string>
+    <string name="unlock_cinnamon">Odblokuj BitComms</string>
     <string name="use_pin">Użyj PIN-u</string>
     <string name="delete_digit">Usuń cyfrę</string>
     <string name="confirm">Potwierdź</string>

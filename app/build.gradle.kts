@@ -16,7 +16,7 @@ androidComponents {
             variant.outputs.single { it.outputType == VariantOutputConfiguration.OutputType.SINGLE }
 
         @Suppress("UnstableApiUsage")
-        mainOutput.outputFileName = "Cinnamon_${mainOutput.versionName.get()}.apk"
+        mainOutput.outputFileName = "BitComms_${mainOutput.versionName.get()}.apk"
     }
 }
 
@@ -30,11 +30,11 @@ android {
 
 
     defaultConfig {
-        applicationId = "com.sosauce.cinnamon"
+        applicationId = "dev.bitmystic.bitcomms"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.6.0"
+        versionCode = 1
+        versionName = "1.0.0"
 
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -44,32 +44,16 @@ android {
         }
     }
 
-    signingConfigs {
-        create("release") {
-            val keystoreFile = System.getenv("KEYSTORE_FILE")
-            val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
-            val keyAlias = System.getenv("KEY_ALIAS")
-            val keyPassword = System.getenv("KEY_PASSWORD")
-            if (keystoreFile != null && keystorePassword != null && keyAlias != null && keyPassword != null) {
-                storeFile = file(keystoreFile)
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
-            } else {
-                println("App won't be signed!")
-            }
-        }
-    }
-
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("debug")
         }
         debug {
             isDebuggable = true
