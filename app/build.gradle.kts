@@ -50,11 +50,15 @@ android {
             val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
             val keyAlias = System.getenv("KEY_ALIAS")
             val keyPassword = System.getenv("KEY_PASSWORD")
+            val keystoreType = System.getenv("KEYSTORE_TYPE")
             if (keystoreFile != null && keystorePassword != null && keyAlias != null && keyPassword != null) {
                 storeFile = file(keystoreFile)
                 storePassword = keystorePassword
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
+                if (keystoreType != null) {
+                    storeType = keystoreType
+                }
             } else {
                 println("App won't be signed!")
             }

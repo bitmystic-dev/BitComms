@@ -38,8 +38,17 @@
         - name: Decode keystore
           env:
             KEYSTORE_FILE_B64: ${{ secrets.KEYSTORE_FILE_B64 }}
+            KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           run: |
             echo "$KEYSTORE_FILE_B64" | base64 -d > my-release-key.jks
+            if keytool -list -keystore my-release-key.jks -storepass "$KEYSTORE_PASSWORD" -storetype PKCS12 -noout >/dev/null 2>&1; then
+              echo "KEYSTORE_TYPE=PKCS12" >> "$GITHUB_ENV"
+            elif keytool -list -keystore my-release-key.jks -storepass "$KEYSTORE_PASSWORD" -storetype JKS -noout >/dev/null 2>&1; then
+              echo "KEYSTORE_TYPE=JKS" >> "$GITHUB_ENV"
+            else
+              echo "The release keystore could not be opened. Verify KEYSTORE_FILE_B64 and KEYSTORE_PASSWORD."
+              exit 1
+            fi
 
         - name: Export signing env
           env:
@@ -52,6 +61,7 @@
               echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
               echo "KEY_ALIAS=$KEY_ALIAS"
               echo "KEY_PASSWORD=$KEY_PASSWORD"
+              echo "KEYSTORE_TYPE=$KEYSTORE_TYPE"
             } >> "$GITHUB_ENV"
 
         - name: Build Release APK
