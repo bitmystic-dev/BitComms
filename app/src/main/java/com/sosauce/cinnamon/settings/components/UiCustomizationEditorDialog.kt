@@ -177,20 +177,20 @@ fun UiCustomizationEditorDialog(
                 ) {
                     Text(stringResource(R.string.reset_element))
                 }
-
-                private fun Map<String, UiElementStyle>.updateEditedStyle(
-                    element: String,
-                    style: UiElementStyle
-                ): Map<String, UiElementStyle> {
-                    val defaultStyle = uiCustomizationTargets.first { it.id == element }.defaultStyle
-                    return if (style == defaultStyle) this - element else this + (element to style)
-                }
                 TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.cancel))
                 }
             }
         }
     )
+}
+
+private fun Map<String, UiElementStyle>.updateEditedStyle(
+    element: String,
+    style: UiElementStyle
+): Map<String, UiElementStyle> {
+    val defaultStyle = uiCustomizationTargets.first { it.id == element }.defaultStyle
+    return if (style == defaultStyle) this - element else this + (element to style)
 }
 
 @Composable
