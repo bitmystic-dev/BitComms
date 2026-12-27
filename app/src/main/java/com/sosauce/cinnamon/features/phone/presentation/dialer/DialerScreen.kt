@@ -5,6 +5,7 @@ package com.sosauce.cinnamon.features.phone.presentation.dialer
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +60,7 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.buttons.LongClickButton
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.core.utils.backspace
 import com.sosauce.cinnamon.core.utils.rememberFocusRequester
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
@@ -100,6 +102,11 @@ fun SharedTransitionScope.DialerScreen(
     )
     val focusRequester = rememberFocusRequester()
     val haptic = LocalHapticFeedback.current
+    val uiStyles = LocalUiCustomizations.current.elements
+    val keyStyle = uiStyles["dialpad_keys"]
+    val buttonStyle = uiStyles["buttons"]
+    val textStyle = uiStyles["text"]
+    val iconScale = uiStyles["icons"]?.sizeScale ?: 1f
     var numberPickerContact by remember { mutableStateOf<CuteContact?>(null) }
 
     numberPickerContact?.let { contact ->
@@ -184,14 +191,18 @@ fun SharedTransitionScope.DialerScreen(
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 5.dp)
+                        modifier = Modifier.padding(
+                            horizontal = (keyStyle?.spacingDp ?: 5f).dp
+                        )
                     ) {
                         dialpadLayout.fastForEach { rowKeys ->
                             Row(
                                 modifier = Modifier
-                                    .padding(vertical = 5.dp)
+                                    .padding(vertical = (keyStyle?.spacingDp ?: 5f).dp)
                                     .fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    (keyStyle?.spacingDp ?: 5f).dp
+                                )
                             ) {
                                 rowKeys.fastForEach { number ->
                                     val letters = t9Map[number] ?: ""
@@ -220,6 +231,7 @@ fun SharedTransitionScope.DialerScreen(
                                     }
 
                                     LongClickButton(
+                                        cornerRadius = keyStyle?.cornerRadiusDp ?: 50f,
                                         onClick = {
                                             textFieldState.edit {
                                                 insert(textFieldState.text.length, number)
@@ -228,10 +240,11 @@ fun SharedTransitionScope.DialerScreen(
                                         onLongClick = onLongClick,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(64.dp),
+                                            .height((64f * (keyStyle?.sizeScale ?: 1f)).dp),
                                         contentPadding = ButtonDefaults.ContentPadding,
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            containerColor = keyStyle?.colorOrNull()
+                                                ?: MaterialTheme.colorScheme.surfaceContainerHighest,
                                             contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainerHighest)
                                         )
                                     ) {
@@ -239,14 +252,20 @@ fun SharedTransitionScope.DialerScreen(
                                             Text(
                                                 text = number,
                                                 style = MaterialTheme.typography.headlineSmallEmphasized.copy(
-                                                    fontWeight = FontWeight.ExtraBold
+                                                    fontWeight = if (textStyle?.boldText == false) {
+                                                        FontWeight.Bold
+                                                    } else FontWeight.ExtraBold,
+                                                    fontSize = MaterialTheme.typography.headlineSmallEmphasized.fontSize *
+                                                        (textStyle?.textScale ?: 1f)
                                                 )
                                             )
                                             Text(
                                                 text = letters,
                                                 style = MaterialTheme.typography.labelSmallEmphasized.copy(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = MaterialTheme.typography.labelSmallEmphasized.fontSize *
+                                                        (textStyle?.textScale ?: 1f)
                                                 )
                                             )
                                         }
@@ -258,10 +277,25 @@ fun SharedTransitionScope.DialerScreen(
                             onClick = { onHandleDialerAction(DialerAction.CallNumber(textFieldState.text.toString())) },
                             shapes = IconButtonDefaults.shapes(),
                             modifier = Modifier
-                                .padding(top = 10.dp)
+                                .padding(top = (buttonStyle?.spacingDp ?: 10f).dp)
+                                .then(
+                                    buttonStyle?.let {
+                                        Modifier.clip(RoundedCornerShape(it.cornerRadiusDp.dp))
+                                    } ?: Modifier
+                                )
                                 .fillMaxWidth(0.5f)
                                 .align(Alignment.CenterHorizontally)
-                                .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
+                                .size(
+                                    IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide) *
+                                        (buttonStyle?.sizeScale ?: iconScale)
+                                ),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = buttonStyle?.colorOrNull()
+                                    ?: MaterialTheme.colorScheme.primary,
+                                contentColor = contentColorFor(
+                                    buttonStyle?.colorOrNull() ?: MaterialTheme.colorScheme.primary
+                                )
+                            ),
                             enabled = textFieldState.text.isNotBlank()
                         ) {
                             Icon(
