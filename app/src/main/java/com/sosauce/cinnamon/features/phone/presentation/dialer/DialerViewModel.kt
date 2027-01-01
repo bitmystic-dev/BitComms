@@ -2,7 +2,10 @@
 
 package com.sosauce.cinnamon.features.phone.presentation.dialer
 
+import android.telephony.TelephonyManager
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
+import androidx.compose.foundation.text.input.edit
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
@@ -44,7 +47,8 @@ class DialerViewModel(
     private val prefilledNumber: String,
     private val contactsRepository: ContactsRepository,
     private val userPreferences: UserPreferences,
-    private val callLauncher: CallLauncher
+    private val callLauncher: CallLauncher,
+    private val telephonyManager: TelephonyManager
 ) : ViewModel() {
 
     val textFieldState = TextFieldState(prefilledNumber)
@@ -55,6 +59,30 @@ class DialerViewModel(
     val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
+
+    private val secretCodeRegexes = listOf(
+        Regex("^\\*#\\*#(\\d+)#\\*#\\*$"),
+        Regex("^#(\\d{1,16})#$"),
+        Regex("^\\*#(\\d{1,16})#$")
+    )
+
+    init {
+        viewModelScope.launch {
+            snapshotFlow { textFieldState.text.toString() }
+                .distinctUntilChanged()
+                .collect { input ->
+                    val code = secretCodeRegexes.firstNotNullOfOrNull { it.matchEntire(input)?.groupValues?.get(1) }
+                    if (code != null) {
+                        textFieldState.edit { delete(0, textFieldState.text.length) }
+                        try {
+                            telephonyManager.sendDialerSpecialCode(code)
+                        } catch (_: Exception) {
+                            // ignore
+                        }
+                    }
+                }
+        }
+    }
 
     private val searchQuery = snapshotFlow { textFieldState.text.toString() }
         .debounce(250.milliseconds)
