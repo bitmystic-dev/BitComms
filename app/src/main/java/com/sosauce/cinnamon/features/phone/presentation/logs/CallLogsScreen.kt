@@ -85,9 +85,13 @@ fun SharedTransitionScope.CallLogsScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     var isRefreshing by remember { mutableStateOf(false) }
     val refreshState by remember(callLogs) { derivedStateOf { callLogs.loadState.refresh } }
-    val dialerFabShape: Shape = remember {
-        if (Random.nextBoolean()) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+    val useFlowerDialerShape = remember { Random.nextBoolean() }
+    val dialerFabShape: Shape = if (useFlowerDialerShape) {
+        MaterialShapes.Cookie9Sided.toShape()
+    } else {
+        CircleShape
     }
+
 
     LaunchedEffect(isDefaultDialer) {
         onHandleCallLogsActions(CallLogsAction.DefaultDialerChanged(isDefaultDialer))
