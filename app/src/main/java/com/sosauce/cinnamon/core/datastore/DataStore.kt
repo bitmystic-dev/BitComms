@@ -36,6 +36,10 @@ data object PreferencesKeys {
     val PALETTE_STYLE = stringPreferencesKey("PALETTE_STYLE")
     val CUSTOM_PALETTE_COLOR = stringPreferencesKey("CUSTOM_PALETTE_COLOR")
     val UI_CUSTOMIZATIONS = stringPreferencesKey("UI_CUSTOMIZATIONS")
+    val UI_EDITOR_INSTRUCTIONS_SHOWN = booleanPreferencesKey("UI_EDITOR_INSTRUCTIONS_SHOWN")
+    val ICON_PACK = stringPreferencesKey("ICON_PACK")
+    val EMERGENCY_RING_ENABLED = booleanPreferencesKey("EMERGENCY_RING_ENABLED")
+    val EMERGENCY_RING_CONTACTS = stringSetPreferencesKey("EMERGENCY_RING_CONTACTS")
     val SPAM_THREADS = stringSetPreferencesKey("SPAM_THREADS")
     val TRASHED_THREADS = stringSetPreferencesKey("TRASHED_THREADS")
     val TRUSTED_SENDERS = stringSetPreferencesKey("TRUSTED_SENDERS")
@@ -113,6 +117,22 @@ fun rememberUiCustomizations() =
     rememberPreference(PreferencesKeys.UI_CUSTOMIZATIONS, "")
 
 @Composable
+fun rememberUiEditorInstructionsShown() =
+    rememberPreference(PreferencesKeys.UI_EDITOR_INSTRUCTIONS_SHOWN, false)
+
+@Composable
+fun rememberIconPack() =
+    rememberPreference(PreferencesKeys.ICON_PACK, "bitcomms")
+
+@Composable
+fun rememberEmergencyRingEnabled() =
+    rememberPreference(PreferencesKeys.EMERGENCY_RING_ENABLED, false)
+
+@Composable
+fun rememberEmergencyRingContacts() =
+    rememberPreference(PreferencesKeys.EMERGENCY_RING_CONTACTS, emptySet())
+
+@Composable
 fun rememberRouteUnknownToSpam() =
     rememberPreference(PreferencesKeys.ROUTE_UNKNOWN_TO_SPAM, false)
 
@@ -163,7 +183,7 @@ fun rememberNotificationActions() =
 
 @Composable
 fun rememberCallConfirmationMode() =
-    rememberPreference(PreferencesKeys.CALL_CONFIRMATION_MODE, CallConfirmationMode.OFF.key)
+    rememberPreference(PreferencesKeys.CALL_CONFIRMATION_MODE, CallConfirmationMode.EVERY_CALL.key)
 
 @Composable
 fun rememberGroupSubsequentCalls() =
@@ -230,7 +250,7 @@ fun rememberCallLogSwipeLeft() =
     rememberPreference(PreferencesKeys.CALL_LOG_SWIPE_LEFT, SwipeAction.DELETE)
 
 @Composable
-fun rememberInitialScreen() = rememberPreference(DEFAULT_TAB, DefaultTabOption.MESSAGES)
+fun rememberInitialScreen() = rememberPreference(DEFAULT_TAB, DefaultTabOption.CALLS)
 
 @Composable
 fun rememberLastCrash() = rememberPreference(LAST_CRASH_LOG, "")
@@ -240,6 +260,6 @@ fun rememberInitialScreenBlocking(): Int {
     val context = LocalContext.current
 
     return runBlocking {
-        context.dataStore.data.map { it[DEFAULT_TAB] ?: DefaultTabOption.MESSAGES }.first()
+        context.dataStore.data.map { it[DEFAULT_TAB] ?: DefaultTabOption.CALLS }.first()
     }
 }

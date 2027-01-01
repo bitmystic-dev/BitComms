@@ -538,6 +538,27 @@
     <string name="confirm_before_calling">Confirm before calling</string>
     <string name="show_call_options">Show confirmation options</string>
     <string name="hide_call_options">Hide confirmation options</string>
+    <string name="emergency_ring_bypass">Ring selected contacts in Silent/Vibrate</string>
+    <string name="emergency_ring_bypass_desc">Temporarily ring selected contacts even when Silent or Vibrate is enabled.</string>
+    <string name="emergency_ring_contacts">Emergency bypass contacts</string>
+    <string name="emergency_ring_contacts_empty">No contacts selected</string>
+    <string name="clear_emergency_ring_contacts">Clear selected contacts</string>
+    <string name="mock_editor_instructions_title">Mock UI editor</string>
+    <string name="mock_editor_instructions">Single-tap a mock tab or preview. Long-press an element to customize it. Use the three-dots menu for background, reset, icon packs, save, or discard.</string>
+    <string name="dont_show_again">Do not show again</string>
+    <string name="icon_packs">Icon Packs</string>
+    <string name="icon_pack_desc">Choose a built-in icon pack or import/export a pack.</string>
+    <string name="icon_pack_bitcomms">BitComms</string>
+    <string name="icon_pack_round">Round</string>
+    <string name="icon_pack_filled">Filled</string>
+    <string name="import_icon_pack">Import icon pack</string>
+    <string name="export_icon_pack">Export icon pack</string>
+    <string name="global_reset">Global reset</string>
+    <string name="background">Background</string>
+    <plurals name="emergency_ring_contact_count">
+        <item quantity="one">%1$d contact selected</item>
+        <item quantity="other">%1$d contacts selected</item>
+    </plurals>
     <string name="call_confirmation_off">Off</string>
     <string name="call_confirmation_implicit">Implicit actions</string>
     <string name="call_confirmation_implicit_desc">Actions that might unexpectedly start a call, like tapping a name in your call history</string>

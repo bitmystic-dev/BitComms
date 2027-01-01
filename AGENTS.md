@@ -43,7 +43,7 @@ app/src/main/res/  Strings, drawables and other resources
 ## Checklists
 
 1. **Add a screen:** Add a `Screen` key in `app/navigation/Screen.kt`; add its `entry<>` in `app/navigation/Navigation.kt`; create UI/state/ViewModel in the feature's `presentation/`; register the ViewModel in `core/di/AppModule.kt`.
-2. **Add a setting page:** Add the route in `settings/components/SettingsNavigation.kt` (hosted by `settings/SettingsScreen.kt`); add its ViewModel in `settings/` and register it in `core/di/AppModule.kt`; add text to `strings.xml`.
+3. **Add a setting page:** Add the route in `settings/components/SettingsNavigation.kt` (hosted by `settings/SettingsScreen.kt`); add its ViewModel in `settings/` and register it in `core/di/AppModule.kt`; add text to `strings.xml`.
 3. **Add a preference:** Add the key in the existing DataStore setup under `core/datastore/DataStore.kt`; expose read/write through the existing preferences wrapper; never change existing keys.
 4. **Add a Room table:** Add entity + DAO in the right database; update `@Database`, bump the version, add a forward migration, and register it in `core/di/AppModule.kt`.
 5. **Add a dependency:** Add version + alias to `gradle/libs.versions.toml`; reference the alias from `app/build.gradle.kts`.

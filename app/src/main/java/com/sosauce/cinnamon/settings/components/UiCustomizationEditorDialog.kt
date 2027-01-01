@@ -8,8 +8,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +52,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberUiEditorInstructionsShown
 import com.sosauce.cinnamon.core.ui.UiElementStyle
+import com.sosauce.cinnamon.core.datastore.rememberUiEditorInstructionsShown
 
 data class UiCustomizationTarget(
     val id: String,
@@ -85,8 +96,42 @@ fun UiCustomizationEditorDialog(
     var style by remember(initialElement, initialStyle) { mutableStateOf(initialStyle) }
     var editedStyles by remember(initialElement, styles) { mutableStateOf(styles) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
+    var instructionsShown by rememberUiEditorInstructionsShown()
+    var showInstructions by remember { mutableStateOf(!instructionsShown) }
+    var dontShowInstructionsAgain by remember { mutableStateOf(false) }
     val target = uiCustomizationTargets.first { it.id == selectedId }
     val previewStyles = editedStyles.updateEditedStyle(selectedId, style)
+
+    if (showInstructions) {
+        AlertDialog(
+            onDismissRequest = {
+                if (dontShowInstructionsAgain) instructionsShown = true
+                showInstructions = false
+            },
+            title = { Text(stringResource(R.string.mock_editor_instructions_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.mock_editor_instructions))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = dontShowInstructionsAgain,
+                            onCheckedChange = { dontShowInstructionsAgain = it }
+                        )
+                        Text(stringResource(R.string.dont_show_again))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (dontShowInstructionsAgain) instructionsShown = true
+                    showInstructions = false
+                }) { Text(stringResource(R.string.okay)) }
+            }
+        )
+    }
 
     if (showColorPicker) {
         ColorPickerDialog(
@@ -98,110 +143,158 @@ fun UiCustomizationEditorDialog(
             }
         )
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ui_customization_editor)) },
-        text = {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxSize().padding(12.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 520.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxSize()
+                    .padding(16.dp)
             ) {
-                MockUiCanvas(
-                    styles = previewStyles,
-                    selectedId = selectedId,
-                    onSelect = { id ->
-                        editedStyles = previewStyles
-                        selectedId = id
-                        style = previewStyles[id] ?: uiCustomizationTargets.first { it.id == id }.defaultStyle
-                    }
-                )
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.element_visible))
-                    Switch(
-                        checked = style.visible,
-                        onCheckedChange = { style = style.copy(visible = it) }
-                    )
-                }
-                Text(stringResource(target.title), style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(
-                    onClick = { showColorPicker = true },
-                    modifier = Modifier.fillMaxWidth()
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = style.colorHex ?: stringResource(R.string.use_theme_color),
-                        color = style.colorHex.toColorOrNull() ?: MaterialTheme.colorScheme.onSurface
+                        text = stringResource(R.string.ui_customization_editor),
+                        style = MaterialTheme.typography.titleLarge
                     )
+                    Box {
+                        IconButton(onClick = { showOverflowMenu = true }) {
+                            Icon(
+                                painter = painterResource(R.drawable.more_vert),
+                                contentDescription = null
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showOverflowMenu,
+                            onDismissRequest = { showOverflowMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.background)) },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    selectedId = "screen_background"
+                                    style = previewStyles["screen_background"] ?: uiCustomizationTargets.first().defaultStyle
+                                    showColorPicker = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.global_reset)) },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    editedStyles = emptyMap()
+                                    style = target.defaultStyle
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.icon_packs)) },
+                                onClick = { showOverflowMenu = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.save)) },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    onSave(editedStyles.updateEditedStyle(selectedId, style))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.discard)) },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    onDismiss()
+                                }
+                            )
+                        }
+                    }
                 }
-                EditorSlider(
-                    label = stringResource(R.string.corner_radius),
-                    value = style.cornerRadiusDp,
-                    valueRange = 0f..64f,
-                    onValueChange = { style = style.copy(cornerRadiusDp = it) }
-                )
-                EditorSlider(
-                    label = stringResource(R.string.spacing_padding),
-                    value = style.spacingDp,
-                    valueRange = 0f..48f,
-                    onValueChange = { style = style.copy(spacingDp = it) }
-                )
-                EditorSlider(
-                    label = stringResource(R.string.element_size),
-                    value = style.sizeScale,
-                    valueRange = 0.5f..2f,
-                    onValueChange = { style = style.copy(sizeScale = it) }
-                )
-                EditorSlider(
-                    label = stringResource(R.string.text_size),
-                    value = style.textScale,
-                    valueRange = 0.5f..2f,
-                    onValueChange = { style = style.copy(textScale = it) }
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MockUiCanvas(
+                        styles = previewStyles,
+                        selectedId = selectedId,
+                        onSelect = { id ->
+                            editedStyles = previewStyles
+                            selectedId = id
+                            style = previewStyles[id] ?: uiCustomizationTargets.first { it.id == id }.defaultStyle
+                        }
+                    )
+                    OptionRow(label = stringResource(R.string.element_visible)) {
+                        Switch(
+                            checked = style.visible,
+                            onCheckedChange = { style = style.copy(visible = it) }
+                        )
+                        ResetIcon(onClick = { style = style.copy(visible = target.defaultStyle.visible) })
+                    }
+                    Text(stringResource(target.title), style = MaterialTheme.typography.titleMedium)
+                    OptionRow(label = stringResource(R.string.customize_background)) {
+                        OutlinedButton(
+                            onClick = { showColorPicker = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = style.colorHex ?: stringResource(R.string.use_theme_color),
+                                color = style.colorHex.toColorOrNull() ?: MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        ResetIcon(onClick = { style = style.copy(colorHex = target.defaultStyle.colorHex) })
+                    }
+                    EditorSlider(
+                        label = stringResource(R.string.corner_radius),
+                        value = style.cornerRadiusDp,
+                        valueRange = 0f..64f,
+                        onValueChange = { style = style.copy(cornerRadiusDp = it) },
+                        onReset = { style = style.copy(cornerRadiusDp = target.defaultStyle.cornerRadiusDp) }
+                    )
+                    EditorSlider(
+                        label = stringResource(R.string.spacing_padding),
+                        value = style.spacingDp,
+                        valueRange = 0f..48f,
+                        onValueChange = { style = style.copy(spacingDp = it) },
+                        onReset = { style = style.copy(spacingDp = target.defaultStyle.spacingDp) }
+                    )
+                    EditorSlider(
+                        label = stringResource(R.string.element_size),
+                        value = style.sizeScale,
+                        valueRange = 0.5f..2f,
+                        onValueChange = { style = style.copy(sizeScale = it) },
+                        onReset = { style = style.copy(sizeScale = target.defaultStyle.sizeScale) }
+                    )
+                    EditorSlider(
+                        label = stringResource(R.string.text_size),
+                        value = style.textScale,
+                        valueRange = 0.5f..2f,
+                        onValueChange = { style = style.copy(textScale = it) },
+                        onReset = { style = style.copy(textScale = target.defaultStyle.textScale) }
+                    )
+                    OptionRow(label = stringResource(R.string.bold_text)) {
+                        Switch(
+                            checked = style.boldText,
+                            onCheckedChange = { style = style.copy(boldText = it) }
+                        )
+                        ResetIcon(onClick = { style = style.copy(boldText = target.defaultStyle.boldText) })
+                    }
+                }
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(stringResource(R.string.bold_text))
-                    Switch(
-                        checked = style.boldText,
-                        onCheckedChange = { style = style.copy(boldText = it) }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onSave(editedStyles.updateEditedStyle(selectedId, style))
-                },
-                shapes = ButtonDefaults.shapes()
-            ) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = {
-            Row {
-                TextButton(
-                    onClick = {
-                        editedStyles = editedStyles - selectedId
-                        style = target.defaultStyle
-                    },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.reset_element))
-                }
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.cancel))
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.discard)) }
+                    TextButton(onClick = {
+                        onSave(editedStyles.updateEditedStyle(selectedId, style))
+                    }) { Text(stringResource(R.string.save)) }
                 }
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -212,6 +305,7 @@ private fun MockUiCanvas(
 ) {
     val screen = styles["screen_background"] ?: uiCustomizationTargets.first().defaultStyle
     val surfaceColor = screen.colorOrNull() ?: MaterialTheme.colorScheme.surface
+    val dialerFlower = remember { kotlin.random.Random.nextBoolean() }
 
     Surface(
         modifier = Modifier
@@ -231,7 +325,73 @@ private fun MockUiCanvas(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("BitComms", style = MaterialTheme.typography.titleMedium)
-                    Text("v1.1.2")
+                    Text("v1.1.3")
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.voicemail),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+            repeat(3) { index ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(listOf("A", "B", "C")[index])
+                            }
+                        }
+                        Spacer(Modifier.size(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(listOf("Alex Morgan", "Jamie Lee", "Taylor")[index])
+                            Text(
+                                listOf("Today • 12:40", "Yesterday • 2 min", "Mon • 38 sec")[index],
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Icon(
+                            painter = painterResource(R.drawable.more_vert),
+                            contentDescription = null
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Surface(
+                    modifier = Modifier.size(56.dp),
+                    shape = if (dialerFlower) MaterialShapes.Cookie9Sided.toShape() else CircleShape,
+                    color = MaterialTheme.colorScheme.primary
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.dialpad),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
                 }
             }
             CanvasPart("search_bar", selectedId, styles, onSelect) {
@@ -423,14 +583,45 @@ private fun EditorSlider(
     label: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
+    onValueChange: (Float) -> Unit,
+    onReset: () -> Unit
 ) {
     Column {
-        Text("$label: ${"%.1f".format(value)}")
+        OptionRow(label = "$label: ${"%.1f".format(value)}") {
+            ResetIcon(onClick = onReset)
+        }
         Slider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange
+        )
+    }
+}
+
+@Composable
+private fun OptionRow(
+    label: String,
+    content: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, modifier = Modifier.weight(1f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun ResetIcon(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.restart_alt),
+            contentDescription = null
         )
     }
 }

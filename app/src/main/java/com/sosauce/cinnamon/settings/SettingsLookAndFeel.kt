@@ -8,7 +8,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +36,7 @@ import com.sosauce.cinnamon.core.datastore.rememberAppTheme
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys
 import com.sosauce.cinnamon.core.datastore.dataStore
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
+import com.sosauce.cinnamon.core.datastore.rememberIconPack
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
 import com.sosauce.cinnamon.core.datastore.rememberSwipeToRespond
 import com.sosauce.cinnamon.core.datastore.rememberUiCustomizations
@@ -70,6 +74,8 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
     var uiCustomizationJson by rememberUiCustomizations()
+    var iconPack by rememberIconPack()
+    var showIconPackDialog by remember { mutableStateOf(false) }
     val uiStyles = remember(uiCustomizationJson) {
         decodeUiCustomizations(uiCustomizationJson).elements
     }
@@ -99,6 +105,30 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     }
     val fullImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importSettingsFile(context, uri, false, scope)
+    }
+    val iconPackExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) writeSettingsFile(
+            context,
+            uri,
+            """{"iconPack":"$iconPack"}""",
+            scope
+        )
+    }
+    val iconPackImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch(Dispatchers.IO) {
+            val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val imported = when {
+                json.contains("\"round\"") -> "round"
+                json.contains("\"filled\"") -> "filled"
+                else -> "bitcomms"
+            }
+            withContext(kotlinx.coroutines.Dispatchers.Main) { iconPack = imported }
+        }
     }
 
     val themes = listOf(
@@ -152,6 +182,52 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             onSave = { styles ->
                 uiCustomizationJson = encodeUiCustomizations(styles)
                 editingElement = null
+            }
+        )
+    }
+
+    if (showIconPackDialog) {
+        AlertDialog(
+            onDismissRequest = { showIconPackDialog = false },
+            title = { Text(stringResource(R.string.icon_packs)) },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("bitcomms", "round", "filled").forEach { pack ->
+                        val label = when (pack) {
+                            "round" -> R.string.icon_pack_round
+                            "filled" -> R.string.icon_pack_filled
+                            else -> R.string.icon_pack_bitcomms
+                        }
+                        SettingsClickable(
+                            title = stringResource(label),
+                            icon = R.drawable.palette,
+                            onClick = { iconPack = pack }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TextButton(onClick = { iconPackImportLauncher.launch(arrayOf("application/json")) }) {
+                            Text(stringResource(R.string.import_icon_pack))
+                        }
+                        TextButton(onClick = { iconPackExportLauncher.launch("BitComms-icon-pack.json") }) {
+                            Text(stringResource(R.string.export_icon_pack))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showIconPackDialog = false }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showIconPackDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         )
     }
@@ -260,6 +336,12 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             description = stringResource(R.string.ui_customization_editor_desc),
             icon = R.drawable.draw,
             onClick = { editingElement = uiCustomizationTargets.first().id }
+        )
+        SettingsClickable(
+            title = stringResource(R.string.icon_packs),
+            description = stringResource(R.string.icon_pack_desc),
+            icon = R.drawable.palette,
+            onClick = { showIconPackDialog = true }
         )
         SettingsClickable(
             title = stringResource(R.string.export_theme),

@@ -68,13 +68,6 @@ fun ScreenSelection(
             onClick = { onNavigate(Screen.Calls) },
             unselectedIcon = R.drawable.call_log,
             selectedIcon = R.drawable.call_log_filled
-        ),
-        ScreenCategory(
-            screen = Screen.Dialer(),
-            name = R.string.dialer,
-            onClick = { if (currentScreen !is Screen.Dialer) onNavigate(Screen.Dialer()) },
-            unselectedIcon = R.drawable.dialpad,
-            selectedIcon = R.drawable.dialpad
         )
     )
 

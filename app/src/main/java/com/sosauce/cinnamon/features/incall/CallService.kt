@@ -13,6 +13,7 @@ import android.telecom.TelecomManager
 import androidx.annotation.RequiresApi
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.INCOMING_CALL_FULLSCREEN
 import com.sosauce.cinnamon.core.datastore.dataStore
+import com.sosauce.cinnamon.core.telephony.EmergencyCallBypass
 import com.sosauce.cinnamon.core.utils.safeStartActivity
 import com.sosauce.cinnamon.features.incall.presentation.CallActivity
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,7 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
 
     // A14+, needed to switch to one of them
     private var callEndpoints: List<CallEndpoint> = emptyList()
+    private val emergencyCallBypass = EmergencyCallBypass(applicationContext)
 
     private val callCallback = object : Call.Callback() {
 
@@ -58,6 +60,12 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
             super.onStateChanged(call, state)
             if (call == null) return
             inCallRepository.onCallUpdated(call)
+            if (state == Call.STATE_ACTIVE ||
+                state == Call.STATE_DISCONNECTING ||
+                state == Call.STATE_DISCONNECTED
+            ) {
+                emergencyCallBypass.restore()
+            }
         }
     }
 
@@ -86,6 +94,12 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
         super.onCallAdded(call)
         if (call == null) return
         call.registerCallback(callCallback)
+        val incomingNumber = call.details?.number()
+        if (call.compatState == Call.STATE_RINGING ||
+            call.compatState == Call.STATE_SIMULATED_RINGING
+        ) {
+            scope.launch { emergencyCallBypass.ringForIncoming(incomingNumber) }
+        }
 
         val state = call.compatState
         if (state == Call.STATE_SELECT_PHONE_ACCOUNT) selectFallbackPhoneAccount(call)
@@ -104,6 +118,7 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
         if (call == null) return
         call.unregisterCallback(callCallback)
         inCallRepository.onCallRemoved(call)
+        emergencyCallBypass.restore()
 
         if (calls.none { it != call }) tearDown()
     }

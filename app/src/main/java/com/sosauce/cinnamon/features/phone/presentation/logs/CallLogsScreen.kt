@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -36,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.material3.toShape
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
@@ -62,6 +67,7 @@ import com.sosauce.cinnamon.setup.SetupDefaultDialerScreen
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.NoXFound
 import com.sosauce.sweetselect.rememberSweetSelectState
+import kotlin.random.Random
 
 @Composable
 fun SharedTransitionScope.CallLogsScreen(
@@ -79,6 +85,9 @@ fun SharedTransitionScope.CallLogsScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     var isRefreshing by remember { mutableStateOf(false) }
     val refreshState by remember(callLogs) { derivedStateOf { callLogs.loadState.refresh } }
+    val dialerFabShape: Shape = remember {
+        if (Random.nextBoolean()) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+    }
 
     LaunchedEffect(isDefaultDialer) {
         onHandleCallLogsActions(CallLogsAction.DefaultDialerChanged(isDefaultDialer))
@@ -138,7 +147,17 @@ fun SharedTransitionScope.CallLogsScreen(
                         }
                     }
                 },
-                fab = {},
+                fab = {
+                    FloatingActionButton(
+                        onClick = { onNavigate(Screen.Dialer()) },
+                        shape = dialerFabShape
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.dialpad),
+                            contentDescription = stringResource(R.string.dialer)
+                        )
+                    }
+                },
                 selectedBar = {
                     // loaded logs only
                     val items =
