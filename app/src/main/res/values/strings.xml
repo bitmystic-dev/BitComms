@@ -246,6 +246,7 @@
     <string name="error_details">%1$s</string>
     <string name="backup_no_conversations">No conversations found to back up.</string>
     <string name="backup_no_contacts">No contacts found to back up.</string>
+<string name="no_contacts_app_available">No contacts app available to pick a contact</string>
     <string name="backup_needs_sms_permission">SMS permission is required to back up conversations.</string>
     <string name="backup_needs_contacts_permission">Contacts permission is required to back up contacts.</string>
     <string name="backup_exporting">Exporting backup…</string>

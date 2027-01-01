@@ -1,8 +1,10 @@
 package com.sosauce.cinnamon.settings
 
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.ContactsContract
+import android.widget.Toast
 import android.provider.Settings
 import android.telephony.PhoneNumberUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -161,9 +163,26 @@ fun SettingsPhone() {
             },
             icon = R.drawable.contacts,
             onClick = {
-                contactPicker.launch(
-                    Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+                val primaryIntent = Intent(Intent.ACTION_PICK).apply {
+                    type = ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE
+                }
+                val fallbackIntent = Intent(
+                    Intent.ACTION_PICK,
+                    ContactsContract.Contacts.CONTENT_URI
                 )
+                try {
+                    contactPicker.launch(primaryIntent)
+                } catch (_: ActivityNotFoundException) {
+                    try {
+                        contactPicker.launch(fallbackIntent)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(
+                            context,
+                            R.string.no_contacts_app_available,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             }
         )
         if (emergencyRingContacts.isNotEmpty()) {
