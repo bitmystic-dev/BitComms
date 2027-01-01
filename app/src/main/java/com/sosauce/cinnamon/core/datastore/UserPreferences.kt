@@ -78,7 +78,8 @@ class UserPreferences(
 
     suspend fun moveThreadsToSpam(threadIds: List<Long>) {
         context.dataStore.edit { preferences ->
-            preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() + threadIds.map(Long::toString)
+            preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() +
+                threadIds.map(Long::toString).toSet()
             preferences[TRASHED_THREADS] = preferences[TRASHED_THREADS].orEmpty()
                 .filterNot { it.substringBefore(':') in threadIds.map(Long::toString) }.toSet()
         }
@@ -89,7 +90,7 @@ class UserPreferences(
             val ids = threadIds.map(Long::toString).toSet()
             preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() - ids
             preferences[TRUSTED_SENDERS] = preferences[TRUSTED_SENDERS].orEmpty() +
-                trustedNumbers.map(::normalizeSender)
+                trustedNumbers.map(::normalizeSender).toSet()
         }
     }
 
@@ -98,7 +99,8 @@ class UserPreferences(
             val ids = threadIds.map(Long::toString).toSet()
             val remaining = preferences[TRASHED_THREADS].orEmpty()
                 .filterNot { it.substringBefore(':') in ids }
-            preferences[TRASHED_THREADS] = remaining + threadIds.map { "$it:$nowMillis" }
+            preferences[TRASHED_THREADS] = remaining.toSet() +
+                threadIds.map { "$it:$nowMillis" }
             preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() - ids
         }
     }

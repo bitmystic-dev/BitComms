@@ -169,6 +169,7 @@ fun CuteSearchbar2(
                         }
                     }
                 }
+                }
             }
         }
     }

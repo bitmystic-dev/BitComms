@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.sosauce.cinnamon.settings.components
 
 import androidx.compose.foundation.layout.Arrangement
