@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.utils.getVcfName
 import com.sosauce.cinnamon.core.utils.isVcard
@@ -51,19 +52,22 @@ fun MmsBubble(
     highlightQuery: String? = null,
     isFocusedMatch: Boolean = false
 ) {
+    val messageStyle = LocalUiCustomizations.current.elements["message_bubbles"]
+    val effectiveBubbleColor = messageStyle?.colorOrNull() ?: bubbleColor
     val alignment = if (message.type == MessageType.RECEIVED)
         Alignment.Start else Alignment.End
 
     val attachment = message.attachment ?: return
 
     Column(horizontalAlignment = alignment) {
-        CompositionLocalProvider(LocalContentColor provides contentColorFor(bubbleColor)) {
+        CompositionLocalProvider(LocalContentColor provides contentColorFor(effectiveBubbleColor)) {
             attachment.attachmentDetails.fastForEach { details ->
                 MmsAttachmentRouter(
                     details = details,
-                    bubbleColor = bubbleColor,
+                    bubbleColor = effectiveBubbleColor,
                     sandwichPosition = sandwichPosition,
                     messageType = message.type,
+                    cornerRadiusDp = messageStyle?.cornerRadiusDp,
                     onHandleConversationActions = onHandleConversationActions
                 )
             }
@@ -74,7 +78,7 @@ fun MmsBubble(
             TextBubbleContent(
                 text = attachment.body,
                 type = message.type,
-                bubbleColor = bubbleColor,
+                bubbleColor = effectiveBubbleColor,
                 sandwichPosition = sandwichPosition,
                 isScheduled = message.isScheduled,
                 highlightQuery = highlightQuery,
@@ -90,6 +94,7 @@ private fun MmsAttachmentRouter(
     bubbleColor: Color,
     sandwichPosition: SandwichPosition,
     messageType: MessageType,
+    cornerRadiusDp: Float?,
     onHandleConversationActions: (com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationActions) -> Unit,
 ) {
     val context = LocalContext.current
@@ -130,6 +135,7 @@ private fun MmsAttachmentRouter(
                 bubbleColor = bubbleColor,
                 sandwichPosition = sandwichPosition,
                 messageType = messageType,
+                cornerRadiusDp = cornerRadiusDp,
                 title = contactName,
                 leadingContent = {
                     DefaultContactIcon(
@@ -143,7 +149,8 @@ private fun MmsAttachmentRouter(
             details = details,
             bubbleColor = bubbleColor,
             sandwichPosition = sandwichPosition,
-            messageType = messageType
+            messageType = messageType,
+            cornerRadiusDp = cornerRadiusDp
         )
     }
 }
@@ -154,6 +161,7 @@ private fun FileAttachment(
     bubbleColor: Color,
     sandwichPosition: SandwichPosition,
     messageType: MessageType,
+    cornerRadiusDp: Float?,
     title: String = details.filename,
     leadingContent: @Composable () -> Unit = {
         Icon(painter = painterResource(R.drawable.file), contentDescription = null)
@@ -163,7 +171,7 @@ private fun FileAttachment(
 
     Box(
         modifier = Modifier
-            .clip(BubbleShape(sandwichPosition, messageType))
+            .clip(BubbleShape(sandwichPosition, messageType, cornerRadiusDp))
             .background(bubbleColor)
             .clickable {
                 val intent = Intent(Intent.ACTION_VIEW).apply {

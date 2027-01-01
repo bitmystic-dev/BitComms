@@ -16,6 +16,12 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.UserPreferences
 import com.sosauce.cinnamon.core.di.appModule
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
+import com.sosauce.cinnamon.core.utils.PermissionUtils
+import com.sosauce.cinnamon.features.messaging.data.repository.ConversationsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.sosauce.cinnamon.features.incall.CallNotificationManager
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.inject
@@ -31,6 +37,17 @@ class CinnamonApplication : Application(), KoinStartup, SingletonImageLoader.Fac
 
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         val userPreferences by inject<UserPreferences>()
+        val conversationsRepository by inject<ConversationsRepository>()
+
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            if (!PermissionUtils.isDefaultSmsApp(this@CinnamonApplication)) return@launch
+            try {
+                val expiredOtpMessages = userPreferences.clearExpiredOtpMessages()
+                conversationsRepository.deleteOtpMessages(expiredOtpMessages)
+            } catch (exception: Exception) {
+                Log.e("BitComms", "Failed to purge expired OTP messages", exception)
+            }
+        }
 
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             Log.e(

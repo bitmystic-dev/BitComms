@@ -245,12 +245,16 @@ private fun SettingsHome(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                uiStyles["screen_background"]?.colorOrNull()
+                    ?: MaterialTheme.colorScheme.background
+            )
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)
             .padding(horizontal = 16.dp)
     ) {
-        Surface(
+        if (headerStyle?.visible != false) Surface(
             modifier = Modifier.fillMaxWidth(),
             color = headerColor,
             shape = headerStyle?.let { RoundedCornerShape(it.cornerRadiusDp.dp) }
@@ -268,42 +272,19 @@ private fun SettingsHome(
                         .clip(RoundedCornerShape(16.dp))
                 )
                 Spacer(Modifier.width(16.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLargeEmphasized.copy(
-                                fontSize = MaterialTheme.typography.titleLargeEmphasized.fontSize *
-                                    (textStyle?.textScale ?: 1f),
-                                fontWeight = if (textStyle?.boldText == true) {
-                                    androidx.compose.ui.text.font.FontWeight.Bold
-                                } else MaterialTheme.typography.titleLargeEmphasized.fontWeight
-                            )
-                        )
-                        Surface(
-                            onClick = { showAboutDialog = true },
-                            shape = badgeShape,
-                            color = badgeColor,
-                            modifier = Modifier
-                                .size((40f * (badgeStyle?.sizeScale ?: 1f)).dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.info),
-                                    contentDescription = stringResource(R.string.about_bitcomms),
-                                    tint = contentColorFor(badgeColor),
-                                    modifier = Modifier.size(
-                                        (20f * (uiStyles["icons"]?.sizeScale ?: 1f)).dp
-                                    )
-                                )
-                            }
-                        }
-                    }
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = "${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}",
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLargeEmphasized.copy(
+                            fontSize = MaterialTheme.typography.titleLargeEmphasized.fontSize *
+                                (textStyle?.textScale ?: 1f),
+                            fontWeight = if (textStyle?.boldText == true) {
+                                androidx.compose.ui.text.font.FontWeight.Bold
+                            } else MaterialTheme.typography.titleLargeEmphasized.fontWeight
+                        )
+                    )
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.bodyMediumEmphasized.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = textStyle?.let {
@@ -315,17 +296,40 @@ private fun SettingsHome(
                         )
                     )
                 }
+                if (badgeStyle?.visible != false) Surface(
+                    onClick = { showAboutDialog = true },
+                    shape = badgeShape,
+                    color = badgeColor,
+                    modifier = Modifier
+                        .size((40f * (badgeStyle?.sizeScale ?: 1f)).dp)
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.info),
+                            contentDescription = stringResource(R.string.about_bitcomms),
+                            tint = contentColorFor(badgeColor),
+                            modifier = Modifier.size(
+                                (20f * (uiStyles["icons"]?.sizeScale ?: 1f)).dp
+                            )
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.height(20.dp))
-        FeaturedCard(
-            icon = R.drawable.check,
-            title = stringResource(R.string.default_apps),
-            description = stringResource(R.string.permissions_desc),
-            onClick = { backStack.add(SettingsScreens.Permissions) }
-        )
+        if (uiStyles["settings_cards"]?.visible != false) {
+            FeaturedCard(
+                icon = R.drawable.check,
+                title = stringResource(R.string.default_apps),
+                description = stringResource(R.string.permissions_desc),
+                onClick = { backStack.add(SettingsScreens.Permissions) }
+            )
+        }
         Spacer(Modifier.height(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (uiStyles["settings_cards"]?.visible != false) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             entries.fastForEachIndexed { index, entry ->
                 val containerColor = palettes[index % palettes.size]
                 SettingsCard(
@@ -422,7 +426,7 @@ fun FeaturedCard(
             }
             Spacer(Modifier.width((badgeStyle?.spacingDp ?: 12f).dp))
             val trailingBadgeColor = badgeStyle?.colorOrNull() ?: colors.secondaryContainer
-            Box(
+            if (badgeStyle?.visible != false) Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size((40f * (badgeStyle?.sizeScale ?: 1f)).dp)

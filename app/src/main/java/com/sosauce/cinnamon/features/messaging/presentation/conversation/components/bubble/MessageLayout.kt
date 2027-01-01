@@ -40,6 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.utils.thenIf
 import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
@@ -67,13 +68,16 @@ fun MessageLayout(
     bubbleContent: @Composable () -> Unit
 ) {
 
+    val messageStyle = LocalUiCustomizations.current.elements["message_bubbles"]
+    if (messageStyle?.visible == false) return
+
     val config = LocalConfiguration.current
     val alignment =
         if (message.type == MessageType.RECEIVED) Alignment.Start else Alignment.End
     val verticalPadding = when (sandwichPosition) {
         SandwichPosition.SOLO -> 5.dp
         else -> 1.dp
-    }
+    } + (messageStyle?.spacingDp ?: 0f).dp / 2
     val interactionSource = rememberInteractionSource()
     val isPressed by interactionSource.collectIsPressedAsState()
     val bubbleScale by animateFloatAsState(
@@ -227,9 +231,11 @@ enum class SandwichPosition {
 @Composable
 fun BubbleShape(
     sandwichPosition: SandwichPosition,
-    messageType: MessageType
+    messageType: MessageType,
+    cornerRadiusDp: Float? = null
 ): Shape {
 
+    if (cornerRadiusDp != null) return RoundedCornerShape(cornerRadiusDp.dp)
 
     return if (messageType == MessageType.SENT) {
 

@@ -106,7 +106,7 @@ fun ColorPickerDialog(
                     OutlinedTextField(
                         value = hexInput,
                         onValueChange = { input ->
-                            if (input.length <= 9 && input.all { it == '#' || it.digitToIntOrNull(16) != null }) {
+                            if (input.length <= 7 && input.all { it == '#' || it.digitToIntOrNull(16) != null }) {
                                 hexInput = input
                                 input.toHexColor()?.let { controller.selectByColor(it, true) }
                             }
@@ -186,10 +186,11 @@ fun ColorPickerDialog(
 }
 
 private fun String.toHexColor(): Color? {
-    val hex = removePrefix("#")
-    if (hex.length !in listOf(6, 8) || hex.any { it.digitToIntOrNull(16) == null }) return null
+    if (length != 7 || first() != '#') return null
+    val hex = drop(1)
+    if (hex.any { it.digitToIntOrNull(16) == null }) return null
     return Color(android.graphics.Color.parseColor("#$hex"))
 }
 
 private fun Color.toHexString(): String =
-    "#${toArgb().toUInt().toString(16).padStart(8, '0')}"
+    "#${(toArgb() and 0x00ffffff).toUInt().toString(16).padStart(6, '0')}"

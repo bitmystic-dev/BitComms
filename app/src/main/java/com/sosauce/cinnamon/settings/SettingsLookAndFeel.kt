@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
-import com.sosauce.cinnamon.core.datastore.rememberCustomPaletteColor
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys
 import com.sosauce.cinnamon.core.datastore.dataStore
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
@@ -46,7 +45,6 @@ import com.sosauce.cinnamon.core.ui.decodeUiCustomizations
 import com.sosauce.cinnamon.core.ui.encodeUiCustomizations
 import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
-import com.sosauce.cinnamon.settings.components.ColorPickerDialog
 import com.sosauce.cinnamon.settings.components.PaletteTile
 import com.sosauce.cinnamon.settings.components.UiCustomizationEditorDialog
 import com.sosauce.cinnamon.settings.components.uiCustomizationTargets
@@ -71,12 +69,10 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     var theme by rememberAppTheme()
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
-    var customPaletteColor by rememberCustomPaletteColor()
     var uiCustomizationJson by rememberUiCustomizations()
     val uiStyles = remember(uiCustomizationJson) {
         decodeUiCustomizations(uiCustomizationJson).elements
     }
-    var showCustomColorPicker by remember { mutableStateOf(false) }
     var editingElement by remember { mutableStateOf<String?>(null) }
     var showResetAllConfirmation by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<String?>(null) }
@@ -143,21 +139,8 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
         CutePaletteStyle.FIDELITY,
         CutePaletteStyle.NEUTRAL,
         CutePaletteStyle.MONOCHROME,
-        CutePaletteStyle.FRUIT_SALAD,
-        CutePaletteStyle.CUSTOM
+        CutePaletteStyle.FRUIT_SALAD
     )
-
-    if (showCustomColorPicker) {
-        ColorPickerDialog(
-            initialColor = customPaletteColor.toColorOrDefault(MaterialTheme.colorScheme.primary),
-            onDismissRequest = { showCustomColorPicker = false },
-            onSave = { color ->
-                customPaletteColor = color.toHexString()
-                paletteStyle = CutePaletteStyle.CUSTOM
-                showCustomColorPicker = false
-            }
-        )
-    }
 
     editingElement?.let { element ->
         UiCustomizationEditorDialog(
@@ -169,9 +152,6 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             onSave = { styles ->
                 uiCustomizationJson = encodeUiCustomizations(styles)
                 editingElement = null
-            },
-            onResetElement = { styles ->
-                uiCustomizationJson = encodeUiCustomizations(styles)
             }
         )
     }
@@ -188,7 +168,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
                             preferences[PreferencesKeys.THEME] = CuteTheme.SYSTEM
                             preferences[PreferencesKeys.USE_SYSTEM_FONT] = false
                             preferences[PreferencesKeys.PALETTE_STYLE] = CutePaletteStyle.TONAL_SPOT
-                            preferences[PreferencesKeys.CUSTOM_PALETTE_COLOR] = "#ff6750a4"
+                            preferences[PreferencesKeys.CUSTOM_PALETTE_COLOR] = "#6750a4"
                             preferences.remove(PreferencesKeys.UI_CUSTOMIZATIONS)
                         } }
                         showResetAllConfirmation = false
@@ -225,15 +205,9 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
                 PaletteTile(
                     paletteStyle = palette,
                     selected = palette == paletteStyle,
-                    seedColor = if (palette == CutePaletteStyle.CUSTOM) {
-                        customPaletteColor.toColorOrDefault(MaterialTheme.colorScheme.primary)
-                    } else MaterialTheme.colorScheme.primary,
+                    seedColor = MaterialTheme.colorScheme.primary,
                     onClick = {
-                        if (palette == CutePaletteStyle.CUSTOM) {
-                            showCustomColorPicker = true
-                        } else {
-                            paletteStyle = palette
-                        }
+                        paletteStyle = palette
                     }
                 )
             }
@@ -400,14 +374,8 @@ private fun showTransferError(context: Context, exception: Exception) {
     ).show()
 }
 
-private fun String.toColorOrDefault(default: Color): Color {
-    val hex = removePrefix("#")
-    if (hex.length !in listOf(6, 8) || hex.any { it.digitToIntOrNull(16) == null }) return default
-    return Color(android.graphics.Color.parseColor("#$hex"))
-}
-
 private fun Color.toHexString(): String =
-    "#${toArgb().toUInt().toString(16).padStart(8, '0')}"
+    "#${(toArgb() and 0x00ffffff).toUInt().toString(16).padStart(6, '0')}"
 
 @Composable
 private fun FontTile(

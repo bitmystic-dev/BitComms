@@ -23,7 +23,6 @@ private val themePreferenceNames = setOf(
     "theme",
     "use_sys_font",
     "PALETTE_STYLE",
-    "CUSTOM_PALETTE_COLOR",
     "UI_CUSTOMIZATIONS"
 )
 private val preferenceTypeNames = mapOf(
@@ -32,6 +31,12 @@ private val preferenceTypeNames = mapOf(
     PreferencesKeys.PALETTE_STYLE.name to "string",
     PreferencesKeys.CUSTOM_PALETTE_COLOR.name to "string",
     PreferencesKeys.UI_CUSTOMIZATIONS.name to "string",
+    PreferencesKeys.SPAM_THREADS.name to "string_set",
+    PreferencesKeys.TRASHED_THREADS.name to "string_set",
+    PreferencesKeys.TRUSTED_SENDERS.name to "string_set",
+    PreferencesKeys.SPAM_KEYWORDS.name to "string_set",
+    PreferencesKeys.ROUTE_UNKNOWN_TO_SPAM.name to "boolean",
+    PreferencesKeys.OTP_MESSAGES.name to "string_set",
     PreferencesKeys.PINNED_CONVOS.name to "string_set",
     PreferencesKeys.ARCHIVED_CONVOS.name to "string_set",
     PreferencesKeys.MMS_MAX_SIZE_LIMIT.name to "long",
@@ -89,8 +94,6 @@ suspend fun exportSettingsJson(context: Context, themeOnly: Boolean): String {
             PreferencesKeys.USE_SYSTEM_FONT.name to (preferences[PreferencesKeys.USE_SYSTEM_FONT] ?: false),
             PreferencesKeys.PALETTE_STYLE.name to
                 (preferences[PreferencesKeys.PALETTE_STYLE] ?: CutePaletteStyle.TONAL_SPOT),
-            PreferencesKeys.CUSTOM_PALETTE_COLOR.name to
-                (preferences[PreferencesKeys.CUSTOM_PALETTE_COLOR] ?: "#ff6750a4"),
             PreferencesKeys.UI_CUSTOMIZATIONS.name to
                 (preferences[PreferencesKeys.UI_CUSTOMIZATIONS] ?: "")
         )
@@ -128,7 +131,7 @@ suspend fun importSettingsJson(context: Context, json: String, themeOnly: Boolea
         restoredValues += key to parsedValue
     }
     if (themeOnly) {
-        require(restoredValues.any { it.first == "PALETTE_STYLE" || it.first == "CUSTOM_PALETTE_COLOR" }) {
+        require(restoredValues.any { it.first == "PALETTE_STYLE" }) {
             "Theme file does not contain a palette."
         }
     } else {
@@ -176,13 +179,12 @@ private fun validateImportedPreference(name: String, value: Any) {
                 CutePaletteStyle.FIDELITY,
                 CutePaletteStyle.NEUTRAL,
                 CutePaletteStyle.MONOCHROME,
-                CutePaletteStyle.FRUIT_SALAD,
-                CutePaletteStyle.CUSTOM
+                CutePaletteStyle.FRUIT_SALAD
             )) { "Settings file contains an invalid palette." }
         }
         PreferencesKeys.CUSTOM_PALETTE_COLOR.name -> {
-            val hex = (value as String).removePrefix("#")
-            require(hex.length in setOf(6, 8) && hex.all { it.digitToIntOrNull(16) != null }) {
+            val color = value as String
+            require(color.length == 7 && color.first() == '#' && color.drop(1).all { it.digitToIntOrNull(16) != null }) {
                 "Settings file contains an invalid palette color."
             }
         }

@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.utils.PermissionUtils
+import com.sosauce.cinnamon.core.datastore.OtpMessageReference
 import com.sosauce.cinnamon.core.utils.observe
 import com.sosauce.cinnamon.features.messaging.data.model.CuteConversationEntity
 import com.sosauce.cinnamon.features.messaging.data.model.MessagesPage
@@ -516,6 +517,17 @@ class ConversationsRepository(private val context: Context) {
         )
     }
 
+    suspend fun deleteOtpMessages(messages: List<OtpMessageReference>) = withContext(Dispatchers.IO) {
+        messages.forEach { message ->
+            val uri = if (message.isMms) Mms.CONTENT_URI else Telephony.Sms.CONTENT_URI
+            context.contentResolver.delete(
+                ContentUris.withAppendedId(uri, message.messageId),
+                null,
+                null
+            )
+        }
+    }
+
     suspend fun markConversationAsRead(threadId: Long) = withContext(Dispatchers.IO) {
         val smsValues = contentValuesOf(Telephony.Sms.READ to 1)
         context.contentResolver.update(
@@ -532,6 +544,32 @@ class ConversationsRepository(private val context: Context) {
             "${Mms.THREAD_ID} = ? AND ${Mms.READ} = 0",
             arrayOf(threadId.toString())
         )
+    }
+
+    suspend fun markAllConversationsAsRead(): List<Long> = withContext(Dispatchers.IO) {
+        val unreadThreads = mutableListOf<Long>()
+        context.contentResolver.query(
+            "${Telephony.Threads.CONTENT_URI}?simple=true".toUri(),
+            arrayOf(Telephony.Threads._ID),
+            "${Telephony.Threads.READ} = 0",
+            null,
+            null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) unreadThreads += cursor.getLong(0)
+        }
+        context.contentResolver.update(
+            Telephony.Sms.CONTENT_URI,
+            contentValuesOf(Telephony.Sms.READ to 1),
+            "${Telephony.Sms.READ} = 0",
+            null
+        )
+        context.contentResolver.update(
+            Mms.CONTENT_URI,
+            contentValuesOf(Mms.READ to 1),
+            "${Mms.READ} = 0",
+            null
+        )
+        unreadThreads
     }
 
 

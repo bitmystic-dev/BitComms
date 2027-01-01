@@ -36,6 +36,12 @@ data object PreferencesKeys {
     val PALETTE_STYLE = stringPreferencesKey("PALETTE_STYLE")
     val CUSTOM_PALETTE_COLOR = stringPreferencesKey("CUSTOM_PALETTE_COLOR")
     val UI_CUSTOMIZATIONS = stringPreferencesKey("UI_CUSTOMIZATIONS")
+    val SPAM_THREADS = stringSetPreferencesKey("SPAM_THREADS")
+    val TRASHED_THREADS = stringSetPreferencesKey("TRASHED_THREADS")
+    val TRUSTED_SENDERS = stringSetPreferencesKey("TRUSTED_SENDERS")
+    val SPAM_KEYWORDS = stringSetPreferencesKey("SPAM_KEYWORDS")
+    val ROUTE_UNKNOWN_TO_SPAM = booleanPreferencesKey("ROUTE_UNKNOWN_TO_SPAM")
+    val OTP_MESSAGES = stringSetPreferencesKey("OTP_MESSAGES")
 
     val PINNED_CONVOS = stringSetPreferencesKey("pinned_convos")
     val ARCHIVED_CONVOS = stringSetPreferencesKey("archived_convos")
@@ -100,11 +106,15 @@ fun rememberPaletteStyle() =
 
 @Composable
 fun rememberCustomPaletteColor() =
-    rememberPreference(PreferencesKeys.CUSTOM_PALETTE_COLOR, "#ff6750a4")
+    rememberPreference(PreferencesKeys.CUSTOM_PALETTE_COLOR, "#6750a4")
 
 @Composable
 fun rememberUiCustomizations() =
     rememberPreference(PreferencesKeys.UI_CUSTOMIZATIONS, "")
+
+@Composable
+fun rememberRouteUnknownToSpam() =
+    rememberPreference(PreferencesKeys.ROUTE_UNKNOWN_TO_SPAM, false)
 
 @Composable
 fun rememberPinnedConversations() =

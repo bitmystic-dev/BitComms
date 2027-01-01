@@ -12,7 +12,8 @@ data class UiElementStyle(
     val spacingDp: Float = 16f,
     val sizeScale: Float = 1f,
     val textScale: Float = 1f,
-    val boldText: Boolean = false
+    val boldText: Boolean = false,
+    val visible: Boolean = true
 ) {
     fun colorOrNull(): Color? = colorHex?.toComposeColor()
 }
@@ -36,7 +37,8 @@ fun decodeUiCustomizations(json: String): UiCustomizations {
             spacingDp = value.optDouble("spacingDp", 16.0).toFloat().coerceIn(0f, 48f),
             sizeScale = value.optDouble("sizeScale", 1.0).toFloat().coerceIn(0.5f, 2f),
             textScale = value.optDouble("textScale", 1.0).toFloat().coerceIn(0.5f, 2f),
-            boldText = value.optBoolean("boldText", false)
+            boldText = value.optBoolean("boldText", false),
+            visible = value.optBoolean("visible", true)
         )
     }
     return UiCustomizations(elements)
@@ -54,13 +56,15 @@ fun encodeUiCustomizations(styles: Map<String, UiElementStyle>): String {
                 .put("sizeScale", style.sizeScale.toDouble())
                 .put("textScale", style.textScale.toDouble())
                 .put("boldText", style.boldText)
+                .put("visible", style.visible)
         )
     }
     return root.toString()
 }
 
 private fun String.toComposeColor(): Color? {
-    val hex = removePrefix("#")
-    if (hex.length !in setOf(6, 8) || hex.any { it.digitToIntOrNull(16) == null }) return null
+    if (length != 7 || first() != '#') return null
+    val hex = drop(1)
+    if (hex.any { it.digitToIntOrNull(16) == null }) return null
     return runCatching { Color(android.graphics.Color.parseColor("#$hex")) }.getOrNull()
 }

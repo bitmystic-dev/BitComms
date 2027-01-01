@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.core.net.toUri
 import com.klinker.android.send_message.MmsReceivedReceiver
 import com.sosauce.cinnamon.core.datastore.UserPreferences
+import com.sosauce.cinnamon.core.telephony.message.extractOtp
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,12 +37,7 @@ class MmsReceiver : MmsReceivedReceiver(), KoinComponent {
             )?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getLong(1) else null
             } ?: return@launch
-            val [mmsId, threadId] = mms
-
-            val archiveConversations = userPreferences.archivedConversations.first()
-
-
-            if (threadId.toString() in archiveConversations) return@launch
+            val (mmsId, threadId) = mms
 
             val addressUri = Uri.withAppendedPath(
                 ContentUris.withAppendedId(Mms.CONTENT_URI, mmsId),
@@ -99,6 +95,15 @@ class MmsReceiver : MmsReceivedReceiver(), KoinComponent {
                     }
                 }
             }.orEmpty()
+
+            if (extractOtp(body) != null) {
+                userPreferences.recordOtpMessage(mmsId, isMms = true)
+            }
+            if (userPreferences.shouldQuarantineIncoming(sender.orEmpty(), body)) {
+                userPreferences.moveThreadsToSpam(listOf(threadId))
+                return@launch
+            }
+            if (threadId.toString() in userPreferences.archivedConversations.first()) return@launch
 
             messageNotificationManager.sendOrAppendMessageNotification(
                 threadId = threadId,

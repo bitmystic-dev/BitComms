@@ -1,5 +1,8 @@
 package com.sosauce.cinnamon.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
@@ -13,10 +16,17 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys
+import com.sosauce.cinnamon.core.datastore.dataStore
+import com.sosauce.cinnamon.core.datastore.rememberRouteUnknownToSpam
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +42,9 @@ import com.sosauce.nekobites.components.settings.SettingsGroup
 import com.sosauce.nekobites.components.settings.SettingsPicker
 import com.sosauce.nekobites.components.settings.SettingsSwitch
 import org.koin.androidx.compose.koinViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsPrivacy() {
@@ -50,6 +63,43 @@ private fun SettingsPrivacyContent(
     onAction: (AppLockSettingsAction) -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var routeUnknownToSpam by rememberRouteUnknownToSpam()
+    val spamListPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val error = withContext(Dispatchers.IO) {
+                    try {
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: throw IllegalStateException("Could not open the selected spam list.")
+                        val keywords = input.bufferedReader().use { reader ->
+                            reader.readText()
+                                .split(',', '\n', '\r')
+                                .asSequence()
+                                .map { it.trim().lowercase() }
+                                .filter { it.length in 2..80 && !it.startsWith("#") }
+                                .take(500)
+                                .toSet()
+                        }
+                        require(keywords.isNotEmpty()) {
+                            context.getString(R.string.spam_list_empty)
+                        }
+                        context.dataStore.edit { it[PreferencesKeys.SPAM_KEYWORDS] = keywords }
+                        null
+                    } catch (exception: Exception) {
+                        exception.localizedMessage ?: context.getString(R.string.unknown_error)
+                    }
+                }
+                Toast.makeText(
+                    context,
+                    error ?: context.getString(R.string.spam_list_imported),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
     val canUseBiometrics = remember { context.canUseBiometrics() }
     val timeouts = remember {
         listOf(
@@ -58,6 +108,21 @@ private fun SettingsPrivacyContent(
             TimeoutOption(AppLockTimeout.MINUTE_1, R.string.timeout_short_1_minute, R.string.timeout_1_minute),
             TimeoutOption(AppLockTimeout.MINUTES_5, R.string.timeout_short_5_minutes, R.string.timeout_5_minutes),
             TimeoutOption(AppLockTimeout.MINUTES_15, R.string.timeout_short_15_minutes, R.string.timeout_15_minutes)
+        )
+    }
+
+    SettingsGroup(title = stringResource(R.string.spam_and_security)) {
+        SettingsClickable(
+            title = stringResource(R.string.import_spam_list),
+            description = stringResource(R.string.import_spam_list_desc),
+            icon = R.drawable.download,
+            onClick = { spamListPicker.launch(arrayOf("text/plain", "text/csv", "application/json")) }
+        )
+        SettingsSwitch(
+            title = stringResource(R.string.route_unknown_to_spam),
+            description = stringResource(R.string.route_unknown_to_spam_desc),
+            checked = routeUnknownToSpam,
+            onCheckedChange = { routeUnknownToSpam = it }
         )
     }
 

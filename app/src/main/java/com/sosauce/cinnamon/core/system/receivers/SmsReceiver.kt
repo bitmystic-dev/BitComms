@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Telephony.Sms
 import android.telephony.SubscriptionManager
 import com.sosauce.cinnamon.core.datastore.UserPreferences
+import com.sosauce.cinnamon.core.telephony.message.extractOtp
 import com.sosauce.cinnamon.core.telephony.message.CuteTelephonyManager
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
@@ -41,6 +42,7 @@ class SmsReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 val archived = userPreferences.archivedConversations.first()
                 val threadId = address.getThreadIdOrCreate(context)
+                val isSpam = userPreferences.shouldQuarantineIncoming(address, message)
                 val sms = cuteTelephonyManager.saveSmsToDevice(
                     address = address,
                     message = message,
@@ -48,6 +50,16 @@ class SmsReceiver : BroadcastReceiver(), KoinComponent {
                     read = 0,
                     subscriptionId = subscriptionId
                 )
+                if (extractOtp(message) != null && sms != null) {
+                    userPreferences.recordOtpMessage(
+                        messageId = ContentUris.parseId(sms),
+                        isMms = false
+                    )
+                }
+                if (isSpam) {
+                    userPreferences.moveThreadsToSpam(listOf(threadId))
+                    return@launch
+                }
                 if (threadId.toString() in archived) return@launch
                 messagesNotificationManager.sendOrAppendMessageNotification(
                     threadId = threadId,

@@ -79,6 +79,7 @@ class ConversationsViewModel(
     // Assumed until the screen says otherwise. Observing/querying conversations only works as the
     // default SMS app, so everything depending on it restarts when this changes
     private val isDefaultSmsApp = MutableStateFlow(true)
+    private val selectedFolder = MutableStateFlow(ConversationFolder.INBOX)
 
 
     /**
@@ -111,8 +112,13 @@ class ConversationsViewModel(
 
     private val visiblePinnedIds = combine(
         userPreferences.pinnedConversations,
-        userPreferences.archivedConversations
-    ) { pinned, archived -> pinned - archived }
+        userPreferences.archivedConversations,
+        userPreferences.spamConversations,
+        userPreferences.trashedConversations
+    ) { pinned, archived, spam, trash ->
+        val hidden = archived + spam + trash.map { it.substringBefore(':') }
+        pinned - hidden
+    }
         .distinctUntilChanged()
 
     private val pinnedConversations = combine(
@@ -138,54 +144,87 @@ class ConversationsViewModel(
     /**
      * Unpinned & unarchived conversations, paged. While searching, only the matching ones.
      */
-    val conversations: Flow<PagingData<CuteConversation>> = combine(
+    private val conversationSelection = combine(
         userPreferences.pinnedConversations,
         userPreferences.archivedConversations,
-        searchResults
-    ) { pinned, archived, results ->
-        val excludedIds = pinned + archived
+        userPreferences.spamConversations,
+        userPreferences.trashedConversations,
+        selectedFolder
+    ) { pinned, archived, spam, trash, folder ->
+        val trashedIds = trash.map { it.substringBefore(':') }.toSet()
         val selection = buildList {
-            if (excludedIds.isNotEmpty()) {
-                add("${Telephony.Threads._ID} NOT IN (${excludedIds.toSqlIdList()})")
-            }
-            if (results != null) {
-                add(
-                    if (results.isEmpty()) "0" // nothing matches
-                    else "${Telephony.Threads._ID} IN (${results.keys.toSqlIdList()})"
+            when (folder) {
+                ConversationFolder.INBOX -> {
+                    val excludedIds = pinned + archived + spam + trashedIds
+                    if (excludedIds.isNotEmpty()) {
+                        add("${Telephony.Threads._ID} NOT IN (${excludedIds.toSqlIdList()})")
+                    }
+                }
+                ConversationFolder.SPAM -> add(
+                    if (spam.isEmpty()) "0"
+                    else "${Telephony.Threads._ID} IN (${spam.toSqlIdList()})"
+                )
+                ConversationFolder.TRASH -> add(
+                    if (trashedIds.isEmpty()) "0"
+                    else "${Telephony.Threads._ID} IN (${trashedIds.toSqlIdList()})"
                 )
             }
         }.joinToString(" AND ").ifEmpty { null }
 
-        selection to results
+    selection
     }
-        .distinctUntilChanged()
-        .flatMapLatest { (selection, results) ->
-            val factory = InvalidatingPagingSourceFactory {
-                ConversationsPagingSource(
-                    conversationsRepository = conversationsRepository,
-                    extraSelection = selection,
-                    onLoaded = { conversationsLoaded.value = true }
+
+    val conversations: Flow<PagingData<CuteConversation>> = combine(
+    conversationSelection,
+    searchResults
+    ) { selection, results ->
+    selection to results
+    }
+    .distinctUntilChanged()
+    .flatMapLatest { (selection, results) ->
+        val filteredSelection = buildList {
+            selection?.let(::add)
+            if (results != null) {
+                add(
+                    if (results.isEmpty()) "0"
+                    else "${Telephony.Threads._ID} IN (${results.keys.toSqlIdList()})"
                 )
             }
-            pagingSourceFactory = factory
+        }.joinToString(" AND ").ifBlank { null }
+        val factory = InvalidatingPagingSourceFactory {
+            ConversationsPagingSource(
+                conversationsRepository = conversationsRepository,
+                extraSelection = filteredSelection,
+                onLoaded = { conversationsLoaded.value = true }
+            )
+        }
+        pagingSourceFactory = factory
 
-            Pager(
-                config = listPagingConfig(PAGE_SIZE),
-                pagingSourceFactory = factory
-            ).flow.map { pagingData ->
-                pagingData.map { entity ->
-                    entity.toCuteConversation().copy(
-                        matchingMessagesCount = results?.get(entity.threadId) ?: 0
-                    )
-                }
+        Pager(
+            config = listPagingConfig(PAGE_SIZE),
+            pagingSourceFactory = factory
+        ).flow.map { pagingData ->
+            pagingData.map { entity ->
+                entity.toCuteConversation().copy(
+                    matchingMessagesCount = results?.get(entity.threadId) ?: 0
+                )
             }
         }
+    }
         .cachedIn(viewModelScope)
         .combine(drafts) { pagingData, allDrafts ->
             pagingData.map { it.copy(draft = allDrafts[it.threadId].orEmpty()) }
         }
 
     init {
+        viewModelScope.launch {
+            val expiredTrash = userPreferences.clearExpiredTrash()
+            if (expiredTrash.isNotEmpty()) conversationsRepository.deleteThreads(expiredTrash)
+            val expiredOtpMessages = userPreferences.clearExpiredOtpMessages()
+            if (expiredOtpMessages.isNotEmpty()) {
+                conversationsRepository.deleteOtpMessages(expiredOtpMessages)
+            }
+        }
         viewModelScope.launch {
             isDefaultSmsApp.collectLatest {
                 // no-op the first time, nothing is paged yet
@@ -203,8 +242,8 @@ class ConversationsViewModel(
         drafts,
         userPreferences.archivedConversations,
         searchResults,
-        combine(searchQuery, conversationsLoaded, ::Pair)
-    ) { pinnedConversations, allDrafts, archived, results, (query, loaded) ->
+        combine(searchQuery, conversationsLoaded, selectedFolder, ::Triple)
+    ) { pinnedConversations, allDrafts, archived, results, (query, loaded, folder) ->
         ConversationsState(
             isLoading = !loaded,
             pinnedConversations = pinnedConversations
@@ -217,7 +256,8 @@ class ConversationsViewModel(
                     )
                 },
             hasArchivedThreads = archived.isNotEmpty(),
-            searchQuery = if (results != null) query.trim() else ""
+            searchQuery = if (results != null) query.trim() else "",
+            folder = folder
         )
     }.stateIn(
         viewModelScope,
@@ -231,6 +271,7 @@ class ConversationsViewModel(
 
     fun handleThreadsAction(action: ConversationsAction) {
         when (action) {
+            is ConversationsAction.ShowFolder -> selectedFolder.value = action.folder
             is ConversationsAction.CallNumber -> {
                 viewModelScope.launch {
                     when (val result = callLauncher.launchCall(action.number, confirmation = callConfirmation)) {
@@ -273,8 +314,11 @@ data class ConversationsState(
     val isLoading: Boolean = false,
     val hasArchivedThreads: Boolean = false,
     val pinnedConversations: List<CuteConversation> = emptyList(),
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val folder: ConversationFolder = ConversationFolder.INBOX
 )
+
+enum class ConversationFolder { INBOX, SPAM, TRASH }
 
 /**
  * Thread ids are numeric, so they can be inlined safely (avoids SQLite's bound-variable limit)
@@ -288,6 +332,12 @@ sealed interface ConversationsAction {
     data class DeleteConversations(val threadIds: List<Long>) : ConversationsAction
     data class MarkAsRead(val threadId: Long) : ConversationsAction
     data class CallNumber(val number: String) : ConversationsAction
+    data class ShowFolder(val folder: ConversationFolder) : ConversationsAction
+    data class MoveToSpam(val threadIds: List<Long>) : ConversationsAction
+    data class MarkNotSpam(val threadIds: List<Long>, val trustedNumbers: List<String>) : ConversationsAction
+    data class MoveToTrash(val threadIds: List<Long>) : ConversationsAction
+    data class RestoreFromTrash(val threadIds: List<Long>) : ConversationsAction
+    data object MarkAllAsRead : ConversationsAction
     data class PickSim(val sim: SimChoice) : ConversationsAction
     data object DismissSimPicker : ConversationsAction
 }
@@ -314,6 +364,17 @@ suspend fun ConversationsAction.perform(
             conversationsRepository.deleteThreads(threadIds)
             messageNotificationManager.forgetConversations(threadIds)
         }
+        is ConversationsAction.MoveToSpam -> userPreferences.moveThreadsToSpam(threadIds)
+        is ConversationsAction.MarkNotSpam ->
+            userPreferences.markThreadsNotSpam(threadIds, trustedNumbers)
+        is ConversationsAction.MoveToTrash -> userPreferences.moveThreadsToTrash(threadIds)
+        is ConversationsAction.RestoreFromTrash -> userPreferences.restoreThreadsFromTrash(threadIds)
+        is ConversationsAction.MarkAllAsRead -> {
+            conversationsRepository.markAllConversationsAsRead().forEach {
+                messageNotificationManager.clearThreadNotifications(it)
+            }
+        }
+        is ConversationsAction.ShowFolder -> Unit
 
         is ConversationsAction.MarkAsRead -> {
             conversationsRepository.markConversationAsRead(threadId)
