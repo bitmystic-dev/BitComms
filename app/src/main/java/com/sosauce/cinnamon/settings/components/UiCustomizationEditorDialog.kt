@@ -5,6 +5,7 @@ package com.sosauce.cinnamon.settings.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -309,7 +310,10 @@ private fun MockUiCanvas(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelect("screen_background") },
+            .combinedClickable(
+                onClick = { onSelect("screen_background") },
+                onLongClick = { onSelect("screen_background") }
+            ),
         color = surfaceColor,
         shape = RoundedCornerShape(screen.cornerRadiusDp.dp)
     ) {
@@ -394,11 +398,36 @@ private fun MockUiCanvas(
                 }
             }
             CanvasPart("search_bar", selectedId, styles, onSelect) {
-                Text(
-                    stringResource(R.string.search),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.search),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        stringResource(R.string.search),
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.sort),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.settings_filled),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .combinedClickable(
+                                onClick = { onSelect("settings_cards") },
+                                onLongClick = { onSelect("settings_cards") }
+                            )
+                    )
+                }
             }
             CanvasPart("badges", selectedId, styles, onSelect) {
                 Row(
@@ -515,7 +544,10 @@ private fun CanvasPart(
                 scaleX = style.sizeScale
                 scaleY = style.sizeScale
             }
-            .clickable { onSelect(id) },
+            .combinedClickable(
+                onClick = { onSelect(id) },
+                onLongClick = { onSelect(id) }
+            ),
         color = color,
         contentColor = contentColorFor(color),
         border = if (selectedId == id) {
@@ -551,7 +583,10 @@ private fun InlineCanvasPart(
                 scaleX = style.sizeScale
                 scaleY = style.sizeScale
             }
-            .clickable { onSelect(id) },
+            .combinedClickable(
+                onClick = { onSelect(id) },
+                onLongClick = { onSelect(id) }
+            ),
         color = color,
         shape = RoundedCornerShape(style.cornerRadiusDp.dp),
         border = if (selectedId == id) {

@@ -200,11 +200,24 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
                             "filled" -> R.string.icon_pack_filled
                             else -> R.string.icon_pack_bitcomms
                         }
-                        SettingsClickable(
-                            title = stringResource(label),
-                            icon = R.drawable.palette,
-                            onClick = { iconPack = pack }
-                        )
+                        Row(
+                            modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            SettingsClickable(
+                                title = stringResource(label),
+                                icon = if (pack == "filled") R.drawable.contacts_filled
+                                else R.drawable.contacts,
+                                onClick = { iconPack = pack }
+                            )
+                            if (iconPack == pack) {
+                                Icon(
+                                    painter = painterResource(R.drawable.check),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
