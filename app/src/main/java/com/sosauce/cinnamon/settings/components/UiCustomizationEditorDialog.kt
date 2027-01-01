@@ -58,7 +58,6 @@ import androidx.compose.ui.window.Dialog
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberUiEditorInstructionsShown
 import com.sosauce.cinnamon.core.ui.UiElementStyle
-import com.sosauce.cinnamon.core.datastore.rememberUiEditorInstructionsShown
 
 data class UiCustomizationTarget(
     val id: String,
