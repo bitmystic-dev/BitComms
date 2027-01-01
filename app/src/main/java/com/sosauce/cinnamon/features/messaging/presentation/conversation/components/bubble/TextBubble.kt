@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sosauce.cinnamon.core.utils.isEmoji
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.dashedBorder
 
@@ -61,6 +62,9 @@ fun TextBubbleContent(
     isFocusedMatch: Boolean = false
 ) {
 
+    val messageStyle = LocalUiCustomizations.current.elements["message_bubbles"]
+    val effectiveColor = messageStyle?.colorOrNull() ?: bubbleColor
+    val textStyle = LocalUiCustomizations.current.elements["text"]
     val highlightContainer = if (isFocusedMatch) {
         MaterialTheme.colorScheme.tertiary
     } else MaterialTheme.colorScheme.tertiaryContainer
@@ -76,7 +80,8 @@ fun TextBubbleContent(
     }
     val shape = BubbleShape(
         sandwichPosition = sandwichPosition,
-        messageType = type
+        messageType = type,
+        cornerRadiusDp = messageStyle?.cornerRadiusDp
     )
     val bodyLarge = MaterialTheme.typography.labelLargeEmphasized
 
@@ -84,7 +89,7 @@ fun TextBubbleContent(
         modifier = Modifier
             .clip(shape)
             .background(
-                color = bubbleColor,
+                color = effectiveColor,
                 //shape = shape
             )
             .then(
@@ -99,9 +104,13 @@ fun TextBubbleContent(
             modifier = Modifier
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             style = bodyLarge.copy(
-                fontSize = if (text.isEmoji()) 35.sp else bodyLarge.fontSize,
+                fontSize = if (text.isEmoji()) 35.sp else
+                    bodyLarge.fontSize * (textStyle?.textScale ?: 1f),
                 lineHeight = if (text.isEmoji()) 42.sp else bodyLarge.lineHeight,
-                color = contentColorFor(bubbleColor),
+                color = contentColorFor(effectiveColor),
+                fontWeight = if (textStyle?.boldText == true) {
+                    androidx.compose.ui.text.font.FontWeight.Bold
+                } else bodyLarge.fontWeight,
                 textDirection = TextDirection.ContentOrRtl
             )
         )

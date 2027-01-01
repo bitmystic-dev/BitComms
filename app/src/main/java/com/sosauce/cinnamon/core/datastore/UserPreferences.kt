@@ -19,6 +19,12 @@ import com.sosauce.cinnamon.core.datastore.PreferencesKeys.APP_LOCK_PIN_SALT
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.APP_LOCK_TIMEOUT
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.APP_LOCK_USE_BIOMETRICS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ARCHIVED_CONVOS
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SPAM_THREADS
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.TRASHED_THREADS
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.TRUSTED_SENDERS
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SPAM_KEYWORDS
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ROUTE_UNKNOWN_TO_SPAM
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.OTP_MESSAGES
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.DEFAULT_MESSAGES_SIM
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.DEFAULT_PHONE_HANDLE_ID
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ENABLE_DELIVERY_REPORTS
@@ -42,8 +48,24 @@ import com.sosauce.cinnamon.core.utils.NotificationAction
 import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+
+private const val TRASH_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
+private const val OTP_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
+
+data class OtpMessageReference(val isMms: Boolean, val messageId: Long)
+
+val DEFAULT_SPAM_KEYWORDS = setOf(
+    "claim your prize",
+    "you are a winner",
+    "free gift",
+    "limited time offer",
+    "cash prize",
+    "click to claim",
+    "verify your account"
+)
 
 class UserPreferences(
     private val context: Context,
@@ -54,9 +76,155 @@ class UserPreferences(
         it[PINNED_CONVOS] ?: emptySet()
     }
 
+    suspend fun moveThreadsToSpam(threadIds: List<Long>) {
+        context.dataStore.edit { preferences ->
+            preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() +
+                threadIds.map(Long::toString).toSet()
+            preferences[TRASHED_THREADS] = preferences[TRASHED_THREADS].orEmpty()
+                .filterNot { it.substringBefore(':') in threadIds.map(Long::toString) }.toSet()
+        }
+    }
+
+    suspend fun markThreadsNotSpam(threadIds: List<Long>, trustedNumbers: List<String> = emptyList()) {
+        context.dataStore.edit { preferences ->
+            val ids = threadIds.map(Long::toString).toSet()
+            preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() - ids
+            preferences[TRUSTED_SENDERS] = preferences[TRUSTED_SENDERS].orEmpty() +
+                trustedNumbers.map(::normalizeSender).toSet()
+        }
+    }
+
+    suspend fun moveThreadsToTrash(threadIds: List<Long>, nowMillis: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { preferences ->
+            val ids = threadIds.map(Long::toString).toSet()
+            val remaining = preferences[TRASHED_THREADS].orEmpty()
+                .filterNot { it.substringBefore(':') in ids }
+            preferences[TRASHED_THREADS] = remaining.toSet() +
+                threadIds.map { "$it:$nowMillis" }
+            preferences[SPAM_THREADS] = preferences[SPAM_THREADS].orEmpty() - ids
+        }
+    }
+
+    suspend fun restoreThreadsFromTrash(threadIds: List<Long>) {
+        val ids = threadIds.map(Long::toString).toSet()
+        context.dataStore.edit { preferences ->
+            preferences[TRASHED_THREADS] = preferences[TRASHED_THREADS].orEmpty()
+                .filterNot { it.substringBefore(':') in ids }.toSet()
+        }
+    }
+
+    suspend fun clearExpiredTrash(nowMillis: Long = System.currentTimeMillis()): List<Long> {
+        var expired = emptyList<Long>()
+        context.dataStore.edit { preferences ->
+            val entries = preferences[TRASHED_THREADS].orEmpty()
+            expired = entries.mapNotNull { entry ->
+                val threadId = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+                val trashedAt = entry.substringAfter(':', "").toLongOrNull() ?: return@mapNotNull null
+                threadId.takeIf { nowMillis - trashedAt >= TRASH_RETENTION_MILLIS }
+            }
+            val expiredIds = expired.map(Long::toString).toSet()
+            preferences[TRASHED_THREADS] = entries.filterNot {
+                it.substringBefore(':') in expiredIds
+            }.toSet()
+        }
+        return expired
+    }
+
+    suspend fun isTrustedSender(number: String): Boolean =
+        normalizeSender(number) in context.dataStore.data.first()[TRUSTED_SENDERS].orEmpty()
+
+    suspend fun shouldQuarantineIncoming(number: String, body: String): Boolean {
+        val preferences = context.dataStore.data.first()
+        val normalized = normalizeSender(number)
+        if (normalized in preferences[TRUSTED_SENDERS].orEmpty()) return false
+        val keywords = preferences[SPAM_KEYWORDS] ?: DEFAULT_SPAM_KEYWORDS
+        val matchesKeyword = keywords.any { keyword ->
+            keyword.isNotBlank() && body.contains(keyword, ignoreCase = true)
+        }
+        val routeUnknown = preferences[ROUTE_UNKNOWN_TO_SPAM] ?: false
+        return matchesKeyword || (routeUnknown && !isSavedContact(number))
+    }
+
+    suspend fun saveSpamKeywords(keywords: Set<String>) {
+        context.dataStore.edit { it[SPAM_KEYWORDS] = keywords }
+    }
+
+    suspend fun setRouteUnknownToSpam(enabled: Boolean) {
+        context.dataStore.edit { it[ROUTE_UNKNOWN_TO_SPAM] = enabled }
+    }
+
+    suspend fun recordOtpMessage(
+        messageId: Long,
+        isMms: Boolean,
+        receivedAtMillis: Long = System.currentTimeMillis()
+    ) {
+        if (messageId <= 0) return
+        val type = if (isMms) "mms" else "sms"
+        context.dataStore.edit { preferences ->
+            preferences[OTP_MESSAGES] = preferences[OTP_MESSAGES].orEmpty() +
+                "$type:$messageId:$receivedAtMillis"
+        }
+    }
+
+    suspend fun clearExpiredOtpMessages(
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<OtpMessageReference> {
+        val expiredMessages = mutableListOf<OtpMessageReference>()
+        context.dataStore.data.first()[OTP_MESSAGES].orEmpty().forEach { entry ->
+            val parts = entry.split(':')
+            if (parts.size != 3) return@forEach
+            val messageId = parts[1].toLongOrNull() ?: return@forEach
+            val receivedAt = parts[2].toLongOrNull() ?: return@forEach
+            if (parts[0] !in setOf("sms", "mms") || nowMillis - receivedAt < OTP_RETENTION_MILLIS) {
+                return@forEach
+            }
+            expiredMessages += OtpMessageReference(parts[0] == "mms", messageId)
+        }
+        return expiredMessages
+    }
+
+    suspend fun forgetOtpMessages(messages: List<OtpMessageReference>) {
+        if (messages.isEmpty()) return
+        val expiredKeys = messages.map { message ->
+            "${if (message.isMms) "mms" else "sms"}:${message.messageId}"
+        }.toSet()
+        context.dataStore.edit { preferences ->
+            preferences[OTP_MESSAGES] = preferences[OTP_MESSAGES].orEmpty().filterNot { entry ->
+                val prefix = entry.substringBeforeLast(':', "")
+                prefix in expiredKeys
+            }.toSet()
+        }
+    }
+
+    private fun isSavedContact(number: String): Boolean {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.READ_CONTACTS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return true
+        val uri = android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI
+            .buildUpon().appendPath(number).build()
+        return context.contentResolver.query(
+            uri,
+            arrayOf(android.provider.ContactsContract.PhoneLookup._ID),
+            null,
+            null,
+            null
+        )?.use { it.moveToFirst() } == true
+    }
+
+    private fun normalizeSender(number: String) =
+        number.filter { it.isDigit() || it == '+' }
+
     val archivedConversations = context.dataStore.data.map {
         it[ARCHIVED_CONVOS] ?: emptySet()
     }
+
+    val spamConversations = context.dataStore.data.map { it[SPAM_THREADS] ?: emptySet() }
+    val trashedConversations = context.dataStore.data.map { it[TRASHED_THREADS] ?: emptySet() }
+    val trustedSenders = context.dataStore.data.map { it[TRUSTED_SENDERS] ?: emptySet() }
+    val spamKeywords = context.dataStore.data.map { it[SPAM_KEYWORDS] ?: DEFAULT_SPAM_KEYWORDS }
+    val routeUnknownToSpam = context.dataStore.data.map { it[ROUTE_UNKNOWN_TO_SPAM] ?: false }
 
     val searchMessageContent = context.dataStore.data.map {
         it[SEARCH_MESSAGE_CONTENT] ?: true

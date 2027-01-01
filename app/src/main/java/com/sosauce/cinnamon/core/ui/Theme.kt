@@ -10,6 +10,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
@@ -22,6 +23,8 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
 import com.sosauce.cinnamon.core.datastore.rememberUseSystemFont
+import com.sosauce.cinnamon.core.datastore.rememberUiCustomizations
+import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.toPaletteStyle
 
@@ -38,6 +41,7 @@ fun CinnamonTheme(
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useSystemFont by rememberUseSystemFont()
     val paletteStyle by rememberPaletteStyle()
+    val uiCustomizations by rememberUiCustomizations()
 
     val isDark = when (theme) {
         CuteTheme.SYSTEM -> isSystemInDarkTheme
@@ -47,7 +51,6 @@ fun CinnamonTheme(
     val seedColor = rememberSeedColor(
         isDark = isDark
     )
-
     val state = rememberDynamicMaterialThemeState(
         seedColor = seedColorOverride ?: seedColor,
         isDark = isDark,
@@ -65,12 +68,16 @@ fun CinnamonTheme(
         )
     }
 
-
     DynamicMaterialExpressiveTheme(
         state = state,
         motionScheme = MotionScheme.expressive(),
         typography = if (useSystemFont) MaterialTheme.typography else GoogleSansFlexTypography,
-        content = content
+        content = {
+            CompositionLocalProvider(
+                LocalUiCustomizations provides decodeUiCustomizations(uiCustomizations),
+                content = content
+            )
+        }
     )
 
 }

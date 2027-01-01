@@ -5,12 +5,17 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -48,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -205,7 +212,50 @@ fun SharedTransitionScope.ConversationsScreen(
                     contentPadding = paddingValues,
                     state = listState
                 ) {
-                    if (state.hasArchivedThreads) {
+                    item("message_folder_actions") {
+                        Column {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        onHandleConversationsAction(
+                                            ConversationsAction.ShowFolder(ConversationFolder.INBOX)
+                                        )
+                                    },
+                                    shapes = ButtonDefaults.shapes()
+                                ) { Text(stringResource(R.string.messages)) }
+                                FilledTonalButton(
+                                    onClick = {
+                                        onHandleConversationsAction(
+                                            ConversationsAction.ShowFolder(ConversationFolder.SPAM)
+                                        )
+                                    },
+                                    shapes = ButtonDefaults.shapes()
+                                ) { Text(stringResource(R.string.spam)) }
+                                FilledTonalButton(
+                                    onClick = {
+                                        onHandleConversationsAction(
+                                            ConversationsAction.ShowFolder(ConversationFolder.TRASH)
+                                        )
+                                    },
+                                    shapes = ButtonDefaults.shapes()
+                                ) { Text(stringResource(R.string.trash)) }
+                            }
+                            if (state.folder == ConversationFolder.INBOX) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        onHandleConversationsAction(ConversationsAction.MarkAllAsRead)
+                                    },
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                ) { Text(stringResource(R.string.mark_all_as_read)) }
+                            }
+                        }
+                    }
+
+                    if (state.folder == ConversationFolder.INBOX && state.hasArchivedThreads) {
                         item(LazyListKeys.ARCHIVED) {
                             FilledTonalButton(
                                 onClick = { onNavigate(Screen.ArchivedThreads) },
@@ -226,7 +276,9 @@ fun SharedTransitionScope.ConversationsScreen(
                     }
 
                     threadsList(
-                        pinnedConversations = state.pinnedConversations,
+                        pinnedConversations = if (state.folder == ConversationFolder.INBOX) {
+                            state.pinnedConversations
+                        } else emptyList(),
                         conversations = conversations,
                         searchQuery = state.searchQuery,
                         sweetSelectState = sweetSelectState,
@@ -235,6 +287,7 @@ fun SharedTransitionScope.ConversationsScreen(
                         onNavigate = onNavigate,
                         sharedTransitionScope = this@ConversationsScreen,
                         onHandleConversationsAction = onHandleConversationsAction,
+                        folder = state.folder,
                         emptyState = {
                             NoXFound(
                                 modifier = Modifier.animateItem(),
@@ -260,7 +313,8 @@ fun LazyListScope.threadsList(
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     emptyState: @Composable LazyItemScope.() -> Unit,
-    onHandleConversationsAction: (ConversationsAction) -> Unit
+    onHandleConversationsAction: (ConversationsAction) -> Unit,
+    folder: ConversationFolder = ConversationFolder.INBOX
 ) {
     threadsList(
         pinnedConversations = pinnedConversations,
@@ -276,7 +330,8 @@ fun LazyListScope.threadsList(
         onNavigate = onNavigate,
         sharedTransitionScope = sharedTransitionScope,
         emptyState = emptyState,
-        onHandleConversationsAction = onHandleConversationsAction
+        onHandleConversationsAction = onHandleConversationsAction,
+        folder = folder
     )
 
     pagingLoadStates(conversations)
@@ -291,7 +346,8 @@ fun LazyListScope.threadsList(
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     emptyState: @Composable LazyItemScope.() -> Unit,
-    onHandleConversationsAction: (ConversationsAction) -> Unit
+    onHandleConversationsAction: (ConversationsAction) -> Unit,
+    folder: ConversationFolder = ConversationFolder.INBOX
 ) {
     threadsList(
         pinnedConversations = pinnedConversations,
@@ -305,7 +361,8 @@ fun LazyListScope.threadsList(
         onNavigate = onNavigate,
         sharedTransitionScope = sharedTransitionScope,
         emptyState = emptyState,
-        onHandleConversationsAction = onHandleConversationsAction
+        onHandleConversationsAction = onHandleConversationsAction,
+        folder = folder
     )
 }
 
@@ -322,7 +379,8 @@ private fun LazyListScope.threadsList(
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     emptyState: @Composable LazyItemScope.() -> Unit,
-    onHandleConversationsAction: (ConversationsAction) -> Unit
+    onHandleConversationsAction: (ConversationsAction) -> Unit,
+    folder: ConversationFolder
 ) {
     item(LazyListKeys.PINNED_CONVERSATIONS) {
         LazyRow(
@@ -348,7 +406,8 @@ private fun LazyListScope.threadsList(
                     actions = conversationSelectActions(
                         conversation = conversation,
                         isPinned = true,
-                        onHandleConversationsAction = onHandleConversationsAction
+                        onHandleConversationsAction = onHandleConversationsAction,
+                        folder = folder
                     ),
                     onSelect = { sweetSelectState.toggle(conversation) }
                 ) { showOverlay ->
@@ -393,7 +452,8 @@ private fun LazyListScope.threadsList(
                 actions = conversationSelectActions(
                     conversation = conversation,
                     isPinned = false,
-                    onHandleConversationsAction = onHandleConversationsAction
+                    onHandleConversationsAction = onHandleConversationsAction,
+                    folder = folder
                 ),
                 onSelect = { sweetSelectState.toggle(conversation) }
             ) { showOverlay ->
@@ -435,8 +495,10 @@ private fun LazyListScope.threadsList(
 private fun conversationSelectActions(
     conversation: CuteConversation,
     isPinned: Boolean,
-    onHandleConversationsAction: (ConversationsAction) -> Unit
+    onHandleConversationsAction: (ConversationsAction) -> Unit,
+    folder: ConversationFolder
 ): List<SelectOverlayAction> {
+    val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
     val isArchived = LocalScreen.current is Screen.ArchivedThreads
     val threadIds = listOf(conversation.threadId)
@@ -452,7 +514,7 @@ private fun conversationSelectActions(
         )
     }
 
-    return listOf(
+    val actions = mutableListOf(
         SelectOverlayAction(
             label = stringResource(if (isPinned) R.string.unpin else R.string.pin),
             icon = if (isPinned) R.drawable.unpin else R.drawable.pin,
@@ -470,7 +532,115 @@ private fun conversationSelectActions(
             onClick = { showDeleteDialog = true }
         )
     )
+    when (folder) {
+        ConversationFolder.INBOX -> {
+            actions.add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.spam),
+                    icon = R.drawable.block,
+                    isDestructive = true,
+                    onClick = {
+                        onHandleConversationsAction(
+                            ConversationsAction.MoveToSpam(listOf(conversation.threadId))
+                        )
+                    }
+                )
+            )
+            actions.add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.trash),
+                    icon = R.drawable.delete_filled,
+                    isDestructive = true,
+                    onClick = {
+                        onHandleConversationsAction(
+                            ConversationsAction.MoveToTrash(listOf(conversation.threadId))
+                        )
+                    }
+                )
+            )
+        }
+        ConversationFolder.SPAM -> {
+            actions.add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.not_spam),
+                    icon = R.drawable.delivered,
+                    onClick = {
+                        onHandleConversationsAction(
+                            ConversationsAction.MarkNotSpam(
+                                listOf(conversation.threadId),
+                                conversation.participants.map { it.rawNumber }
+                            )
+                        )
+                    }
+                )
+            )
+            actions.add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.trash),
+                    icon = R.drawable.delete_filled,
+                    isDestructive = true,
+                    onClick = {
+                        onHandleConversationsAction(
+                            ConversationsAction.MoveToTrash(listOf(conversation.threadId))
+                        )
+                    }
+                )
+            )
+        }
+        ConversationFolder.TRASH -> actions.add(
+            SelectOverlayAction(
+                label = stringResource(R.string.restore),
+                icon = R.drawable.unarchive,
+                onClick = {
+                    onHandleConversationsAction(
+                        ConversationsAction.RestoreFromTrash(listOf(conversation.threadId))
+                    )
+                }
+            )
+        )
+    }
+    conversation.participants.singleOrNull()?.rawNumber?.let { number ->
+        val whatsappPackage = context.findWhatsAppPackage()
+        if (whatsappPackage != null) {
+            actions.add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.chat_on_whatsapp),
+                    icon = R.drawable.message_rounded,
+                    onClick = {
+                        val currentPackage = context.findWhatsAppPackage()
+                        if (currentPackage == null) {
+                            Toast.makeText(
+                                context,
+                                R.string.whatsapp_not_installed,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            val digits = number.filter(Char::isDigit)
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits"))
+                                        .setPackage(currentPackage)
+                                )
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.whatsapp_not_installed,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                )
+            )
+        }
+    }
+    return actions
 }
+
+private fun Context.findWhatsAppPackage(): String? =
+    listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { packageName ->
+        runCatching { packageManager.getPackageInfo(packageName, 0) }.isSuccess
+    }
 
 /**
  * Opens the conversation, with its search prefilled when it matched [searchQuery] through its messages

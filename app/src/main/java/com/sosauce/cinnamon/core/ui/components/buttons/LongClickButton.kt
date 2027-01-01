@@ -33,6 +33,7 @@ fun LongClickButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    cornerRadius: Float = 50f,
     interactionSource: MutableInteractionSource = rememberInteractionSource(),
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
@@ -40,7 +41,7 @@ fun LongClickButton(
 ) {
 
     val isPressed by interactionSource.collectIsPressedAsState()
-    val corners by animateDpAsState(if (isPressed) 8.dp else 50.dp)
+    val corners by animateDpAsState(if (isPressed) 8.dp else cornerRadius.dp)
 
     Row(
         modifier = modifier

@@ -25,14 +25,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.core.ui.components.ScreenSelection
 
 @Composable
@@ -47,6 +50,8 @@ fun CuteSearchbar2(
     fabRowModifier: Modifier = Modifier,
     onNavigate: (Screen) -> Unit,
 ) {
+    val searchStyle = LocalUiCustomizations.current.elements["search_bar"]
+    if (searchStyle?.visible == false) return
     Column(
         modifier = modifier
             .navigationBarsPadding()
@@ -66,15 +71,28 @@ fun CuteSearchbar2(
                 fab?.invoke()
             }
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape((searchStyle?.cornerRadiusDp ?: 24f).dp),
+                color = searchStyle?.colorOrNull() ?: MaterialTheme.colorScheme.surfaceContainer,
                 shadowElevation = 8.dp,
-                modifier = barModifier
+                modifier = barModifier.graphicsLayer {
+                    scaleX = searchStyle?.sizeScale ?: 1f
+                    scaleY = searchStyle?.sizeScale ?: 1f
+                }
             ) {
-                Column(
-                    modifier = Modifier.padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                CompositionLocalProvider(
+                    androidx.compose.material3.LocalTextStyle provides
+                        MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = MaterialTheme.typography.bodyMedium.fontSize *
+                                (searchStyle?.textScale ?: 1f),
+                            fontWeight = if (searchStyle?.boldText == true) {
+                                androidx.compose.ui.text.font.FontWeight.Bold
+                            } else MaterialTheme.typography.bodyMedium.fontWeight
+                        )
                 ) {
+                    Column(
+                        modifier = Modifier.padding(searchStyle?.spacingDp?.dp ?: 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -150,6 +168,7 @@ fun CuteSearchbar2(
                             )
                         }
                     }
+                }
                 }
             }
         }

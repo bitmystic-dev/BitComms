@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,15 +27,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,11 +63,13 @@ import com.sosauce.cinnamon.app.navigation.navigateBack
 import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButton
 import com.sosauce.cinnamon.core.ui.navBackTransition
 import com.sosauce.cinnamon.core.ui.navForwardTransition
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.settings.components.SettingsNavigation
 import com.sosauce.nekobites.animations.rememberAnimatedShape
 import com.sosauce.nekobites.components.settings.SettingsCard
 import com.sosauce.nekobites.components.settings.SettingsEntry
 import com.sosauce.nekobites.components.settings.SettingsPage
+import kotlin.random.Random
 
 @Composable
 fun SettingsScreen(
@@ -148,7 +157,16 @@ private fun SettingsHome(
     backStack: NavBackStack<NavKey>,
     contentPadding: PaddingValues
 ) {
+    var showAboutDialog by remember { mutableStateOf(false) }
+    val showFlowerBadge = remember { Random.nextBoolean() }
     val colors = MaterialTheme.colorScheme
+    val uiStyles = LocalUiCustomizations.current.elements
+    val headerStyle = uiStyles["settings_header"]
+    val badgeStyle = uiStyles["badges"]
+    val textStyle = uiStyles["text"]
+    val badgeShape = if (showFlowerBadge) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+    val headerColor = headerStyle?.colorOrNull() ?: colors.surfaceContainerHigh
+    val badgeColor = badgeStyle?.colorOrNull() ?: colors.secondaryContainer
     val palettes = listOf(
         colors.primary,
         colors.secondary,
@@ -199,52 +217,119 @@ private fun SettingsHome(
         )
     )
 
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            title = { Text(stringResource(R.string.about_bitcomms)) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        painter = painterResource(R.drawable.profile_picture),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(88.dp)
+                            .clip(CircleShape)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.made_with_by_bitmystic))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                uiStyles["screen_background"]?.colorOrNull()
+                    ?: MaterialTheme.colorScheme.background
+            )
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)
             .padding(horizontal = 16.dp)
     ) {
-        Surface(
+        if (headerStyle?.visible != false) Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = colors.surfaceContainerHigh
+            color = headerColor,
+            shape = headerStyle?.let { RoundedCornerShape(it.cornerRadiusDp.dp) }
+                ?: RoundedCornerShape(24.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding((headerStyle?.spacingDp ?: 16f).dp)
             ) {
                 Image(
                     painter = painterResource(R.drawable.bitcomms_icon),
                     contentDescription = null,
-                    modifier = Modifier.size(64.dp)
+                    modifier = Modifier
+                        .size((64f * (headerStyle?.sizeScale ?: 1f)).dp)
+                        .clip(RoundedCornerShape(16.dp))
                 )
                 Spacer(Modifier.width(16.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLargeEmphasized
-                    )
-                    Text(
-                        text = "${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.titleLargeEmphasized.copy(
+                            fontSize = MaterialTheme.typography.titleLargeEmphasized.fontSize *
+                                (textStyle?.textScale ?: 1f),
+                            fontWeight = if (textStyle?.boldText == true) {
+                                androidx.compose.ui.text.font.FontWeight.Bold
+                            } else MaterialTheme.typography.titleLargeEmphasized.fontWeight
                         )
                     )
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodyMediumEmphasized.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = textStyle?.let {
+                                MaterialTheme.typography.bodyMediumEmphasized.fontSize * it.textScale
+                            } ?: MaterialTheme.typography.bodyMediumEmphasized.fontSize,
+                            fontWeight = if (textStyle?.boldText == true) {
+                                androidx.compose.ui.text.font.FontWeight.Bold
+                            } else MaterialTheme.typography.bodyMediumEmphasized.fontWeight
+                        )
+                    )
+                }
+                if (badgeStyle?.visible != false) Surface(
+                    onClick = { showAboutDialog = true },
+                    shape = badgeShape,
+                    color = badgeColor,
+                    modifier = Modifier
+                        .size((40f * (badgeStyle?.sizeScale ?: 1f)).dp)
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.info),
+                            contentDescription = stringResource(R.string.about_bitcomms),
+                            tint = contentColorFor(badgeColor),
+                            modifier = Modifier.size(
+                                (20f * (uiStyles["icons"]?.sizeScale ?: 1f)).dp
+                            )
+                        )
+                    }
                 }
             }
         }
         Spacer(Modifier.height(20.dp))
-        FeaturedCard(
-            icon = R.drawable.check,
-            title = stringResource(R.string.default_apps),
-            description = stringResource(R.string.permissions_desc),
-            onClick = { backStack.add(SettingsScreens.Permissions) }
-        )
+        if (uiStyles["settings_cards"]?.visible != false) {
+            FeaturedCard(
+                icon = R.drawable.check,
+                title = stringResource(R.string.default_apps),
+                description = stringResource(R.string.permissions_desc),
+                onClick = { backStack.add(SettingsScreens.Permissions) }
+            )
+        }
         Spacer(Modifier.height(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (uiStyles["settings_cards"]?.visible != false) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             entries.fastForEachIndexed { index, entry ->
                 val containerColor = palettes[index % palettes.size]
                 SettingsCard(
@@ -267,6 +352,12 @@ fun FeaturedCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val uiStyles = LocalUiCustomizations.current.elements
+    val cardStyle = uiStyles["settings_cards"]
+    val badgeStyle = uiStyles["badges"]
+    val textStyle = uiStyles["text"]
+    val iconScale = uiStyles["icons"]?.sizeScale ?: 1f
+    val cardBackground = cardStyle?.colorOrNull() ?: colors.surfaceContainerHigh
     val interactionSource = com.sosauce.nekobites.helpers.rememberInteractionSource()
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -280,9 +371,10 @@ fun FeaturedCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceContainerHigh,
-        contentColor = contentColorFor(colors.surfaceContainerHigh),
+        shape = cardStyle?.let { RoundedCornerShape(it.cornerRadiusDp.dp) }
+            ?: RoundedCornerShape(24.dp),
+        color = cardBackground,
+        contentColor = contentColorFor(cardBackground),
         interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
@@ -293,46 +385,61 @@ fun FeaturedCard(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding((cardStyle?.spacingDp ?: 16f).dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(64.dp)
+                    .size((64f * iconScale).dp)
                     .background(colors.secondaryContainer, shape)
             ) {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
                     tint = colors.onSecondaryContainer,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size((32f * iconScale).dp)
                 )
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLargeEmphasized
+                    style = MaterialTheme.typography.titleLargeEmphasized.copy(
+                        fontSize = MaterialTheme.typography.titleLargeEmphasized.fontSize *
+                            (textStyle?.textScale ?: 1f),
+                        fontWeight = if (textStyle?.boldText == true) {
+                            androidx.compose.ui.text.font.FontWeight.Bold
+                        } else MaterialTheme.typography.titleLargeEmphasized.fontWeight
+                    )
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = MaterialTheme.typography.bodyMediumEmphasized.fontSize *
+                            (textStyle?.textScale ?: 1f),
+                        fontWeight = if (textStyle?.boldText == true) {
+                            androidx.compose.ui.text.font.FontWeight.Bold
+                        } else MaterialTheme.typography.bodyMediumEmphasized.fontWeight
                     )
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Box(
+            Spacer(Modifier.width((badgeStyle?.spacingDp ?: 12f).dp))
+            val trailingBadgeColor = badgeStyle?.colorOrNull() ?: colors.secondaryContainer
+            if (badgeStyle?.visible != false) Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
-                    .background(colors.secondaryContainer, CircleShape)
+                    .size((40f * (badgeStyle?.sizeScale ?: 1f)).dp)
+                    .background(
+                        trailingBadgeColor,
+                        badgeStyle?.let { RoundedCornerShape(it.cornerRadiusDp.dp) } ?: CircleShape
+                    )
             ) {
                 Icon(
                     painter = painterResource(com.sosauce.nekobites.R.drawable.arrow_right),
                     contentDescription = null,
-                    tint = colors.onSecondaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    tint = contentColorFor(trailingBadgeColor),
+                    modifier = Modifier.size((20f * iconScale).dp)
                 )
             }
         }

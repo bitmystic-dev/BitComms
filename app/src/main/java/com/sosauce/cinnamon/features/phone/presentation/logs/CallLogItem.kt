@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
+import com.sosauce.cinnamon.core.ui.LocalUiCustomizations
 import com.sosauce.cinnamon.core.ui.components.dialogs.BlockUnblockDialog
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.items.CuteSwipeAction
@@ -96,6 +98,10 @@ fun CallLogItem(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showBlockDialog by remember { mutableStateOf(false) }
     val canUseNumber = callLog.presentation == CallPresentation.ALLOWED
+    val uiStyles = LocalUiCustomizations.current.elements
+    val rowStyle = uiStyles["call_rows"]
+    val textStyle = uiStyles["text"]
+    if (rowStyle?.visible == false) return
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 0.95f else 1f
     )
@@ -324,10 +330,14 @@ fun CallLogItem(
         ) {
             CuteListItem(
                 modifier = Modifier
+                    .padding(vertical = ((rowStyle?.spacingDp ?: 0f) / 2f).dp)
                     .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
+                        scaleX = scale * (rowStyle?.sizeScale ?: 1f)
+                        scaleY = scale * (rowStyle?.sizeScale ?: 1f)
                     },
+                shape = rowStyle?.let { RoundedCornerShape(it.cornerRadiusDp.dp) }
+                    ?: RoundedCornerShape(24.dp),
+                backgroundColor = rowStyle?.colorOrNull() ?: Color.Transparent,
                 onClick = onClick,
                 onLongClick = { if (isInSelectionMode) onLongClick() else showOverlay() },
                 leadingContent = {
@@ -365,7 +375,13 @@ fun CallLogItem(
             ) {
                 Text(
                     text = if (numberOfAppearance <= 1) callLog.displayName else "${callLog.displayName} ($numberOfAppearance)",
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleMediumEmphasized.copy(
+                        fontSize = MaterialTheme.typography.titleMediumEmphasized.fontSize *
+                            (textStyle?.textScale ?: 1f),
+                        fontWeight = if (textStyle?.boldText == true) {
+                            androidx.compose.ui.text.font.FontWeight.Bold
+                        } else MaterialTheme.typography.titleMediumEmphasized.fontWeight
+                    ),
                     maxLines = 1,
                     modifier = Modifier.basicMarquee()
                 )
@@ -391,7 +407,13 @@ fun CallLogItem(
                             modifier = Modifier
                                 .weight(1f)
                                 .basicMarquee(),
-                            style = MaterialTheme.typography.bodyMediumEmphasized
+                            style = MaterialTheme.typography.bodyMediumEmphasized.copy(
+                                fontSize = MaterialTheme.typography.bodyMediumEmphasized.fontSize *
+                                    (textStyle?.textScale ?: 1f),
+                                fontWeight = if (textStyle?.boldText == true) {
+                                    androidx.compose.ui.text.font.FontWeight.Bold
+                                } else MaterialTheme.typography.bodyMediumEmphasized.fontWeight
+                            )
                         )
                     }
                     callLog.location?.let { location ->
