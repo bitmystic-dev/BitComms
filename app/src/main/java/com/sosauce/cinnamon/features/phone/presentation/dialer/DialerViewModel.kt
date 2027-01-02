@@ -5,7 +5,6 @@ package com.sosauce.cinnamon.features.phone.presentation.dialer
 import android.telephony.TelephonyManager
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
-import androidx.compose.foundation.text.input.edit
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
@@ -73,7 +72,7 @@ class DialerViewModel(
                 .collect { input ->
                     val code = secretCodeRegexes.firstNotNullOfOrNull { it.matchEntire(input)?.groupValues?.get(1) }
                     if (code != null) {
-                        textFieldState.edit { delete(0, textFieldState.text.length) }
+                        textFieldState.edit { delete(0, length) }
                         try {
                             telephonyManager.sendDialerSpecialCode(code)
                         } catch (_: Exception) {
